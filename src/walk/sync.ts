@@ -12,11 +12,11 @@ function * emptyGenerator(): Generator<Result<string | WalkItem, NodeJS.ErrnoExc
 	// no yield
 }
 
-export function walk(dir: PathLike, options: WalkOptions & { asPaths: true; collect: true }): Result<string[], NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options: WalkOptions & { collect: true }): Result<WalkItem[], NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options: WalkOptions & { asPaths: true }): Result<Generator<Result<string, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options?: WalkOptions): Result<Generator<Result<WalkItem, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options: WalkOptions = {}): Result<Generator<Result<WalkItem | string, NodeJS.ErrnoException>> | string[] | WalkItem[], NodeJS.ErrnoException | FsError> {
+export function walk(dir: PathLike, options: WalkOptions<boolean> & { asPaths: true; collect: true }): Result<string[], NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options: WalkOptions<boolean> & { collect: true }): Result<WalkItem[], NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options: WalkOptions<boolean> & { asPaths: true }): Result<Generator<Result<string, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options?: WalkOptions<boolean>): Result<Generator<Result<WalkItem, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options: WalkOptions<boolean> = {}): Result<Generator<Result<WalkItem | string, NodeJS.ErrnoException>> | string[] | WalkItem[], NodeJS.ErrnoException | FsError> {
 	if(options.maxDepth === -1) {
 		options.maxDepth = Number.POSITIVE_INFINITY;
 	}

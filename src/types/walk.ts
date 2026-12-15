@@ -7,7 +7,7 @@ export type WalkItem = {
 	stats: Stats;
 };
 
-export type WalkOptions = {
+export type WalkOptions<T = boolean> = {
 	/** Return absolute paths instead of paths relative to the start directory. */
 	absolute?: boolean;
 	/** Return only path strings instead of full `WalkItem` objects. */
@@ -17,7 +17,7 @@ export type WalkOptions = {
 	/** Collect and return all items as an array (rather than streaming them). */
 	collect?: boolean;
 	/** Function to include/exclude an item. Return true to include the item. */
-	filter?: (item: WalkItem, index: number) => boolean;
+	filter?: (item: WalkItem, index: number) => T;
 	/** Resolve and follow symbolic links while traversing. */
 	followSymlinks?: boolean;
 	/** Glob pattern(s) or a custom `Globber` function to match paths. */

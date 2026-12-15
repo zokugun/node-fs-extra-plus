@@ -358,6 +358,33 @@ describe('when opts.filter is true', () => {
 	});
 });
 
+describe('when opts.filter is async', () => {
+	it('should filter based on path', async () => {
+		const f1 = path.join(TEST_DIR, 'foo.js');
+		const f2 = path.join(TEST_DIR, 'bar.js');
+		fse.ensureFileSync(f1);
+		fse.ensureFileSync(f2);
+
+		const paths = [{ path: 'foo.js', stats: fs.statSync(f1) }];
+		const filter = async (item: WalkItem) => path.basename(item.path).includes('foo');
+
+		const result = await fse.walkAsync(TEST_DIR, { filter });
+		expect(result.fails).to.be.false;
+
+		let index = 0;
+
+		for await (const item of result.value!) {
+			expect(item.fails).to.be.false;
+			expect(item.value!.path).to.equals(paths[index].path);
+			expect(item.value!.stats).to.eql(paths[index].stats);
+
+			index += 1;
+		}
+
+		expect(index).to.be.greaterThan(0);
+	});
+});
+
 describe('depth limit', () => {
 	async function testMaxDepth(maxDepth: number, expected: string[], options: WalkOptions = {}) {
 		for(const file of [path.join('a', 'b', 'c', 'd.txt'), path.join('a', 'e.jpg'), path.join('h', 'i', 'j', 'k.txt'), path.join('h', 'i', 'l.txt'), path.join('h', 'i', 'm.jpg'), 't.txt']) {
