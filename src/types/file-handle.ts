@@ -1,5 +1,5 @@
 import { type Abortable } from 'node:events';
-import { type BigIntStats, type Mode, type ObjectEncodingOptions, type ReadOptions, type ReadOptionsWithBuffer, type ReadPosition, type ReadStream, type ReadVResult, type StatOptions, type Stats, type TimeLike, type WriteOptions, type WriteStream, type WriteVResult } from 'node:fs';
+import { type BigIntStats, type Mode, type ObjectEncodingOptions, type ReadOptions, type ReadOptionsWithBuffer, type ReadPosition, type ReadStream, type ReadVResult, type Stats, type TimeLike, type WriteOptions, type WriteStream, type WriteVResult } from 'node:fs';
 import { type CreateReadStreamOptions, type CreateWriteStreamOptions, type FileReadResult, type FileHandle as NodeFileHandle, type ReadableWebStreamOptions } from 'node:fs/promises';
 import { type Interface as ReadlineInterface } from 'readline';
 import { isRecord } from '@zokugun/is-it-type';
@@ -76,7 +76,7 @@ export class FileHandle {
 	readFile(options?: ({ encoding?: null | undefined } & Abortable) | null): Promise<FsResult<NonSharedBuffer>>;
 	readFile(options: ({ encoding: BufferEncoding } & Abortable) | BufferEncoding): Promise<FsResult<string>>;
 	async readFile(options?: (ObjectEncodingOptions & Abortable) | BufferEncoding | null): Promise<FsResult<string | NonSharedBuffer>> {
-		return xtry(async () => this.handle.readFile(options));
+		return xtry(async () => this.handle.readFile(options ?? null));
 	}
 
 	readLines(options?: CreateReadStreamOptions): FsResult<ReadlineInterface> {
@@ -87,11 +87,11 @@ export class FileHandle {
 		return xtry(async () => this.handle.readv(buffers, position));
 	}
 
-	stat(options?: StatOptions & { bigint?: false | undefined }): Promise<FsResult<Stats>>;
-	stat(options: StatOptions & { bigint: true }): Promise<FsResult<BigIntStats>>;
-	stat(options: StatOptions): Promise<FsResult<Stats | BigIntStats>>;
-	async stat(options?: StatOptions): Promise<FsResult<Stats | BigIntStats>> {
-		return xtry(async () => this.handle.stat(options));
+	stat(options?: { bigint?: false | undefined }): Promise<FsResult<Stats>>;
+	stat(options: { bigint: true }): Promise<FsResult<BigIntStats>>;
+	stat(options: { bigint?: boolean }): Promise<FsResult<Stats | BigIntStats>>;
+	async stat(options?: { bigint?: boolean }): Promise<FsResult<Stats | BigIntStats>> {
+		return xtry(async () => (await this.handle.stat({ bigint: options?.bigint })) as Stats | BigIntStats);
 	}
 
 	async truncate(length?: number): Promise<FsVoidResult> {

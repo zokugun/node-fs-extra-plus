@@ -60,17 +60,19 @@
 		}
 	},
 	"scripts": {
+		"audit": "xlint-deps audit",
 		"audit:fix": "npm audit fix --min-release-age=0",
 		"build": "npm run clean && npm run build:out",
 		"build:out": "tsc-leda generate",
 		"build:package": "tsc-leda update-package && npm run lint:package",
+		"changelog:unrelease": "bump-changelog unrelease",
 		"ci:lint": "zizmor .",
 		"ci:lint:fix": "zizmor . --fix=all",
 		"clean": "rimraf lib .src .test",
 		"compile:src": "tsc -p src",
 		"compile:test": "tsc -p test",
 		"lint": "eslint",
-		"lint:all": "npm run lint:package && npm run ci:lint",
+		"lint:all": "npm run lint:package && npm run audit && npm run ci:lint",
 		"lint:fix": "eslint --fix",
 		"lint:package": "fixpack || true",
 		"prepack": "npm run build",
@@ -83,7 +85,7 @@
 		"update:artifacts": "artifact update",
 		"update:ci": "pinact run -min-age 7 -update",
 		"update:deps": "taze --all",
-		"version": "bump-changelog",
+		"version": "bump-changelog bump",
 		"watch:build": "tsc-watch -p src --onSuccess 'npm run build'",
 		"watch:src": "tsc-watch -p src",
 		"watch:test": "tsc-watch -p test"
@@ -99,12 +101,12 @@
 		"@types/klaw": "3.0.8",
 		"@types/klaw-sync": "6.0.5",
 		"@types/micromatch": "4.0.10",
-		"@types/node": "24.13.2",
+		"@types/node": "24.19.4",
 		"@types/picomatch": "4.0.3",
 		"@vitest/coverage-v8": "4.1.12",
 		"@vitest/ui": "4.1.12",
-		"@zokugun/bump-changelog": "0.1.0",
-		"@zokugun/bump-n-ship": "0.1.2",
+		"@zokugun/bump-changelog": "0.2.0",
+		"@zokugun/bump-n-ship": "0.3.1",
 		"@zokugun/eslint-config": "0.2.1",
 		"@zokugun/eslint-config-data": "0.2.1",
 		"@zokugun/eslint-config-glossary": "0.2.0",
@@ -114,9 +116,10 @@
 		"@zokugun/eslint-config-style": "0.3.1",
 		"@zokugun/eslint-config-test": "0.2.0",
 		"@zokugun/eslint-config-ts": "0.3.2",
-		"@zokugun/fs-extra-plus": "0.7.0",
+		"@zokugun/fs-extra-plus": "0.8.1",
 		"@zokugun/tsc-leda": "0.9.5",
-		"eslint": "10.13.0",
+		"@zokugun/xlint-deps": "0.3.0",
+		"eslint": "10.16.0",
 		"fixpack": "4.0.0",
 		"husky": "9.1.7",
 		"klaw": "4.1.0",
@@ -135,26 +138,17 @@
 		"picomatch": "*"
 	},
 	"overrides": {
-		"@eslint/config-array": {
-			"minimatch": "11.0.1"
-		},
 		"@typescript-eslint/typescript-estree": {
-			"minimatch": "11.0.1"
+			"minimatch": "11.0.11"
 		},
 		"eslint": {
-			"minimatch": "11.0.1"
+			"cross-spawn": "7.1.2"
 		},
 		"eslint-plugin-import-x": {
-			"minimatch": "11.0.1"
-		},
-		"glob": {
-			"minimatch": "11.0.1"
+			"minimatch": "11.0.11"
 		},
 		"micromark-extension-math": {
 			"katex": "0.18.2"
-		},
-		"socks": {
-			"ip-address": "10.7.4"
 		}
 	},
 	"allowScripts": {
