@@ -53,7 +53,9 @@ Table of contents
    - [`writeFile`](#writeFile)
 - [Higher-level helpers](#higher-level-helpers)
    - [`copy`](#copy)
-      - [`CopyOptions<T>`](#CopyOptions)
+      - [`CopyFilter`](#CopyFilter)
+      - [`CopyItem`](#CopyItem)
+      - [`CopyOptions`](#CopyOptions)
    - [`createFile`](#createFile)
    - [`ensureFile`](#ensureFile)
    - [`createLink`](#createLink)
@@ -96,8 +98,10 @@ Table of contents
    - [`touch`](#touch)
    - [`walk`](#walk)
       - [`Globber`](#Globber)
+      - [`WalkFilter`](#WalkFilter)
       - [`WalkItem`](#WalkItem)
       - [`WalkOptions`](#WalkOptions)
+      - [`WalkSorter`](#WalkSorter)
    - [`writeJson`](#writeJson)
    - [`writeJSON`](#writeJSON)
 - [Streams and other helpers](#streams-and-other-helpers)
@@ -625,26 +629,49 @@ Higher-level helpers
 
 ### <a id="copy"></a>copy
 
-Copy a file or directory, with higher-level directory and path handling.
+Copies a file or directory recursively, with optional glob and callback filters for selecting source paths.
 
-| Parameter     | Type                                     | Default     | Description                                          |
-| ------------- | ---------------------------------------- | ----------- | ---------------------------------------------------- |
-| `source`      | `string`                                 | required    | Source path.                                         |
-| `destination` | `string`                                 | required    | Destination path.                                    |
-| `options`     | `CopyOptions<T>` or copy-filter callback | `undefined` | Copy behavior; a callback is shorthand for `filter`. |
+| Parameter     | Type          | Default  | Description                                                             |
+| ------------- | ------------- | -------- | ----------------------------------------------------------------------- |
+| `source`      | `string`      | required | Source path.                                                            |
+| `destination` | `string`      | required | Destination path.                                                       |
+| `options`     | `CopyOptions` | `{}`     | Copy behavior; use the sync or async type for the matching entry point. |
 
-#### <a id="CopyOptions"></a>CopyOptions<T>
+#### <a id="CopyFilter"></a>CopyFilter
 
-Options for recursive copy behavior. `T` is the synchronous or asynchronous filter callback type.
+Callback used to decide whether each source item is copied. The async entry point accepts a promise-returning callback; the sync entry point requires a boolean return. When `glob` is set, the path must match the glob before this callback is evaluated.
 
-| Property / type parameter | Type                                                             | Default                 | Description                                                          |
-| ------------------------- | ---------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------- |
-| `overwrite`               | `boolean`                                                        | Falls back to `clobber` | Allow replacing an existing destination.                             |
-| `clobber`                 | `boolean`                                                        | `true`                  | Compatibility flag controlling replacement.                          |
-| `dereference`             | `boolean`                                                        | `false`                 | Copy a symbolic link's target instead of preserving the link.        |
-| `preserveTimestamps`      | `boolean`                                                        | `false`                 | Preserve source timestamps on copied files.                          |
-| `errorOnExist`            | `boolean`                                                        | `false`                 | Report an error if the destination exists.                           |
-| `filter`                  | `(source: string, destination: string) => MaybePromise<boolean>` | `undefined`             | Return true to copy an item; async `copy` accepts an async callback. |
+```typescript
+type CopyFilter = (source: CopyItem, destination: CopyItem) => MaybePromise<boolean>
+```
+
+| Parameter / return | Type       | Default  | Description                                                                       |
+| ------------------ | ---------- | -------- | --------------------------------------------------------------------------------- |
+| `source`           | `CopyItem` | required | Source path and its stats.                                                        |
+| `destination`      | `CopyItem` | required | Destination path and stats; stats are `null` when the destination does not exist. |
+| return value       | `boolean`  | n/a      | Return `true` to copy the item or `false` to skip it.                             |
+
+#### <a id="CopyItem"></a>CopyItem
+
+Path and stats passed to a copy filter.
+
+| Parameter / property | Type                  | Default | Description                                                          |
+| -------------------- | --------------------- | ------- | -------------------------------------------------------------------- |
+| `path`               | `string`              | n/a     | Filesystem path for this item.                                       |
+| `stats`              | `BigIntStats \| null` | n/a     | Node.js bigint stats, or `null` when the destination does not exist. |
+
+#### <a id="CopyOptions"></a>CopyOptions
+
+Options for recursive copy behavior.
+
+| Property / type parameter | Type                            | Default     | Description                                                                       |
+| ------------------------- | ------------------------------- | ----------- | --------------------------------------------------------------------------------- |
+| `errorOnExist`            | `boolean`                       | `false`     | Return an error if the destination already exists and `overwrite` is `false`.     |
+| `filter`                  | `CopyFilter`                    | `undefined` | Further include or skip source items after the optional glob check.               |
+| `glob`                    | `string \| string[] \| Globber` | `undefined` | Include only source paths matching one or more glob patterns or a path predicate. |
+| `overwrite`               | `boolean`                       | `true`      | Replace an existing destination.                                                  |
+| `preserveSymlinks`        | `boolean`                       | `true`      | Copy symbolic links as links instead of copying their targets.                    |
+| `preserveTimestamps`      | `boolean`                       | `false`     | Preserve source timestamps on copied files.                                       |
 
 ### <a id="createFile"></a>createFile
 
@@ -840,23 +867,22 @@ Controls the location, naming, and cleanup behavior of `makeTempFile`.
 
 ### <a id="move"></a>move
 
-Move a file or directory, using copy-and-remove behavior when a direct rename is not possible.
+Moves a file or directory by renaming it when possible and falling back to copy-and-remove across devices.
 
-| Parameter     | Type          | Default  | Description                                                                                             |
-| ------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| `source`      | `string`      | required | Path to move.                                                                                           |
-| `destination` | `string`      | required | New path.                                                                                               |
-| `options`     | `MoveOptions` | `{}`     | `overwrite` / `clobber` control replacing a destination; `dereference` controls symbolic-link handling. |
+| Parameter     | Type          | Default  | Description   |
+| ------------- | ------------- | -------- | ------------- |
+| `source`      | `string`      | required | Path to move. |
+| `destination` | `string`      | required | New path.     |
+| `options`     | `MoveOptions` | `{}`     | Move behavior |
 
 #### <a id="MoveOptions"></a>MoveOptions
 
 Controls destination replacement and symbolic-link handling for `move`.
 
-| Property      | Type      | Default                               | Description                                                 |
-| ------------- | --------- | ------------------------------------- | ----------------------------------------------------------- |
-| `overwrite`   | `boolean` | Falls back to `clobber`, then `false` | Replace an existing destination.                            |
-| `clobber`     | `boolean` | `false`                               | Compatibility fallback controlling destination replacement. |
-| `dereference` | `boolean` | `false`                               | Control symbolic-link handling during path checks.          |
+| Property           | Type      | Default | Description                                        |
+| ------------------ | --------- | ------- | -------------------------------------------------- |
+| `overwrite`        | `boolean` | `false` | Replace an existing destination; otherwise, return an error when it already exists. |
+| `preserveSymlinks` | `boolean` | `true`  | Use link metadata rather than following a source symbolic link during checks and cross-device copying. |
 
 ### <a id="openAsHandle"></a>openAsHandle
 
@@ -977,12 +1003,12 @@ Create a file if needed and update its timestamps.
 
 ### <a id="walk"></a>walk
 
-Traverse a directory tree.
+Traverses a directory tree and returns matching paths or entry details as a generator or collected array.
 
-| Parameter | Type          | Default  | Description            |
-| --------- | ------------- | -------- | ---------------------- |
-| `dir`     | `PathLike`    | required | Directory to traverse. |
-| `options` | `WalkOptions` | `{}`     | Traversal behavior.    |
+| Parameter | Type          | Default  | Description                                                                  |
+| --------- | ------------- | -------- | ---------------------------------------------------------------------------- |
+| `dir`     | `PathLike`    | required | Directory to traverse.                                                       |
+| `options` | `WalkOptions` | `{}`     | Traversal behavior; use the matching type for the sync or async entry point. |
 
 #### <a id="Globber"></a>Globber
 
@@ -992,6 +1018,20 @@ Predicate used by `walk` to decide whether a path matches.
 | ------------------ | --------- | -------- | ---------------------------- |
 | `path`             | `string`  | required | Path passed to the matcher.  |
 | return value       | `boolean` | n/a      | True means the path matches. |
+
+#### <a id="WalkFilter"></a>WalkFilter
+
+Callback used by `walk` to include entries. The async entry point accepts a promise-returning callback; the sync entry point requires a boolean.
+
+```typescript
+type WalkFilter = (item: WalkItem, index: number) => boolean | Promise<boolean>;
+```
+
+| Parameter / return | Type                          | Default  | Description                                                   |
+| ------------------ | ----------------------------- | -------- | ------------------------------------------------------------- |
+| `item`             | `WalkItem`                    | required | Entry being considered.                                       |
+| `index`            | `number`                      | required | Number of results already included.                           |
+| return value       | `boolean \| Promise<boolean>` | required | Return `true` to include the entry, or `false` to exclude it. |
 
 #### <a id="WalkItem"></a>WalkItem
 
@@ -1006,24 +1046,38 @@ A filesystem entry yielded by `walk` when object output is requested.
 
 Controls filtering, path format, collection, and traversal limits for `walk`.
 
-| Property            | Type                                                       | Default                                | Description                                                     |
-| ------------------- | ---------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------- |
-| `absolute`          | `boolean`                                                  | `false`                                | Return absolute paths instead of root-relative paths.           |
-| `asPaths`           | `boolean`                                                  | `false`                                | Return strings instead of `WalkItem` objects.                   |
-| `emptyIfDirMissing` | `boolean`                                                  | `false`                                | Return an empty result if the root directory is missing.        |
-| `collect`           | `boolean`                                                  | `false`                                | Collect entries into an array instead of returning a generator. |
-| `filter`            | `(item: WalkItem, index: number) => MaybePromise<boolean>` | `undefined`                            | Return true to include the item.                                |
-| `followSymlinks`    | `boolean`                                                  | `true`                                 | Follow symbolic links while traversing.                         |
-| `glob`              | `string \| string[] \| Globber`                            | `undefined`                            | Include paths matching the pattern or predicate.                |
-| `markDirectories`   | `boolean`                                                  | `false`                                | Append a trailing separator to directory paths.                 |
-| `maxDepth`          | `number`                                                   | `Infinity` (`-1` also means unlimited) | Maximum traversal depth.                                        |
-| `maxResults`        | `number`                                                   | `Infinity` (`-1` also means unlimited) | Stop after this many results.                                   |
-| `onlyDirectories`   | `boolean`                                                  | `false`                                | Include only directories.                                       |
-| `onlyFiles`         | `boolean`                                                  | `false`                                | Include only files.                                             |
-| `preserveSymlinks`  | `boolean`                                                  | `false`                                | Get stats for the link itself rather than its target.           |
-| `signal`            | `AbortSignal`                                              | `undefined`                            | Stop traversal when aborted.                                    |
-| `sorter`            | `(a: string, b: string) => number`                         | `undefined`                            | Sort entries within each directory.                             |
-| `traverseAll`       | `boolean`                                                  | `false`                                | Descend into excluded directories to find matching descendants. |
+| Property / type parameter | Type                            | Default                                | Description                                                                                                     |
+| ------------------------- | ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `absolute`                | `boolean`                       | `false`                                | Return absolute paths instead of root-relative paths.                                                           |
+| `asPaths`                 | `boolean`                       | `false`                                | Return strings instead of `WalkItem` objects.                                                                   |
+| `emptyIfDirMissing`       | `boolean`                       | `false`                                | Return an empty result if the root directory is missing.                                                        |
+| `collect`                 | `boolean`                       | `false`                                | Collect entries into an array instead of returning a generator.                                                 |
+| `filter`                  | `WalkFilter`                    | `undefined`                            | Return `true` to include an item; returning `false` also skips its descendants unless `traverseAll` is enabled. |
+| `followSymlinks`          | `boolean`                       | `true`                                 | Follow symbolic links while traversing.                                                                         |
+| `glob`                    | `string \| string[] \| Globber` | `undefined`                            | Include paths matching the pattern or predicate.                                                                |
+| `markDirectories`         | `boolean`                       | `false`                                | Append a trailing separator to directory paths.                                                                 |
+| `maxDepth`                | `number`                        | `Infinity` (`-1` also means unlimited) | Maximum traversal depth.                                                                                        |
+| `maxResults`              | `number`                        | `Infinity` (`-1` also means unlimited) | Stop after this many results.                                                                                   |
+| `onlyDirectories`         | `boolean`                       | `false`                                | Include only directories.                                                                                       |
+| `onlyFiles`               | `boolean`                       | `false`                                | Include only files.                                                                                             |
+| `preserveSymlinks`        | `boolean`                       | `false`                                | Get stats for a symbolic link itself rather than its target.                                                    |
+| `signal`                  | `AbortSignal`                   | `undefined`                            | Stop traversal when aborted.                                                                                    |
+| `sorter`                  | `WalkSorter`                    | `undefined`                            | Compare entry paths to sort items within each directory.                                                        |
+| `traverseAll`             | `boolean`                       | `false`                                | Descend into excluded directories to find matching descendants.                                                 |
+
+#### <a id="WalkSorter"></a>WalkSorter
+
+Comparator used to order path strings within each directory.
+
+```typescript
+type WalkSorter = (a: string, b: string) => number;
+```
+
+| Parameter / return | Type     | Default  | Description                                                              |
+| ------------------ | -------- | -------- | ------------------------------------------------------------------------ |
+| `a`                | `string` | required | First path to compare.                                                   |
+| `b`                | `string` | required | Second path to compare.                                                  |
+| return value       | `number` | required | Negative, zero, or positive to order `a` before, equal to, or after `b`. |
 
 ### <a id="writeJson"></a>writeJson
 

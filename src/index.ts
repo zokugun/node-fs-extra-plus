@@ -33,6 +33,7 @@ import { isFsError } from './is-fs-error/index.js';
 import * as mode from './mode/index.js';
 import { stringifyJSON, stringifyJson } from './stringify-json/index.js';
 import { stripBOM, stripBom } from './strip-bom/index.js';
+import type { CopyFilterAsync, CopyFilterSync, CopyOptionsAsync, CopyOptionsSync } from './types/copy.js';
 import { Dir } from './types/dir.js';
 import { typeExports } from './types/exports.js';
 import type { FsResult, FsVoidResult } from './types/exports.js';
@@ -40,7 +41,7 @@ import { FileHandle } from './types/file-handle.js';
 import { FsError } from './types/fs-error.js';
 import type { ReadStreamOptions, WriteStreamOptions } from './types/stream.js';
 import type { StringifyJsonOptions } from './types/stringify-json.js';
-import type { Globber, WalkItem, WalkOptions } from './types/walk.js';
+import type { Globber, WalkFilterAsync, WalkFilterSync, WalkItem, WalkOptionsAsync, WalkOptionsSync, WalkSorter } from './types/walk.js';
 
 import {
 	access as accessAsync,
@@ -195,6 +196,10 @@ const gb = globber;
 
 /* eslint-disable unicorn/prefer-export-from */
 export {
+	type CopyFilterAsync,
+	type CopyFilterSync,
+	type CopyOptionsAsync,
+	type CopyOptionsSync,
 	type FsResult,
 	type FsVoidResult,
 	type Globber,
@@ -202,8 +207,12 @@ export {
 	type ReadStreamOptions,
 	type StringifyJsonOptions,
 	type WriteStreamOptions,
+	type WalkFilterAsync,
+	type WalkFilterSync,
 	type WalkItem,
-	type WalkOptions,
+	type WalkOptionsAsync,
+	type WalkOptionsSync,
+	type WalkSorter,
 	Dir,
 	FileHandle,
 	FsError,

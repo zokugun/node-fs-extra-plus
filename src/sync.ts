@@ -32,13 +32,14 @@ import * as globber from './globber/index.js';
 import { isFsError } from './is-fs-error/index.js';
 import { stringifyJSON, stringifyJson } from './stringify-json/index.js';
 import { stripBOM, stripBom } from './strip-bom/index.js';
+import type { CopyFilterSync as CopyFilter, CopyOptionsSync as CopyOptions } from './types/copy.js';
 import { Dir } from './types/dir.js';
 import { typeExports } from './types/exports.js';
 import type { FsResult, FsVoidResult } from './types/exports.js';
 import { FsError } from './types/fs-error.js';
 import type { ReadStreamOptions, WriteStreamOptions } from './types/stream.js';
 import type { StringifyJsonOptions } from './types/stringify-json.js';
-import type { Globber, WalkItem, WalkOptions } from './types/walk.js';
+import type { Globber, WalkFilterSync as WalkFilter, WalkItem, WalkOptionsSync as WalkOptions, WalkSorter } from './types/walk.js';
 
 import {
 	access,
@@ -118,6 +119,8 @@ const gb = globber;
 
 /* eslint-disable unicorn/prefer-export-from */
 export {
+	type CopyFilter,
+	type CopyOptions,
 	type FsResult,
 	type FsVoidResult,
 	type Globber,
@@ -125,8 +128,10 @@ export {
 	type ReadStreamOptions,
 	type StringifyJsonOptions,
 	type WriteStreamOptions,
+	type WalkFilter,
 	type WalkItem,
 	type WalkOptions,
+	type WalkSorter,
 	Dir,
 	FsError,
 	Sanitizer,

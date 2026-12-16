@@ -1,25 +1,24 @@
-import path from 'node:path';
+import type { FsVoidResult } from '../types/fs-void-result.js';
+import type { MoveOptions } from '../types/move.js';
+
 import { err, OK } from '@zokugun/xtry/sync';
+import path from 'node:path';
+
 import { copy } from '../copy/sync.js';
 import { mkdirs } from '../ensure-dir/sync.js';
 import { rename } from '../fs/sync.js';
 import { isExisting } from '../is-existing/sync.js';
 import { remove } from '../remove/sync.js';
 import { FsError } from '../types/fs-error.js';
-import { type FsVoidResult } from '../types/fs-void-result.js';
 import { checkParentPathsSync } from '../utils/check-parent-paths-sync.js';
 import { checkPathsSync } from '../utils/check-paths-sync.js';
 
-type MoveOptions = {
-	dereference?: boolean;
-	overwrite?: boolean;
-	clobber?: boolean;
-};
-
 export function move(source: string, destination: string, options: MoveOptions = {}): FsVoidResult {
-	const overwrite = Boolean(options.overwrite ?? options.clobber);
+	options.preserveSymlinks ??= true;
 
-	const checkPathsResult = checkPathsSync(source, destination, 'move', options);
+	const overwrite = options.overwrite ?? false;
+
+	const checkPathsResult = checkPathsSync(source, null, destination, null, 'move', options);
 	if(checkPathsResult.fails) {
 		return checkPathsResult;
 	}

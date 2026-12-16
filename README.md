@@ -165,7 +165,7 @@ These are also exported as `Async` and `Sync` variants from the mixed root entry
 
 | Function | Description |
 | -------- | ----------- |
-| [`copy`](docs/filesystem.md#copy) | Copy a file or directory, with higher-level directory and path handling. |
+| [`copy`](docs/filesystem.md#copy) | Copy files or directories recursively, optionally filtering source paths with glob patterns or a callback. |
 | [`createFile`](docs/filesystem.md#createFile), [`ensureFile`](docs/filesystem.md#ensureFile) | Create a file and ensure its parent directory exists; `ensureFile` leaves an existing file in place. |
 | [`createLink`](docs/filesystem.md#createLink), [`ensureLink`](docs/filesystem.md#ensureLink) | Create a hard link; `ensureLink` leaves an existing destination in place. |
 | [`createSymlink`](docs/filesystem.md#createSymlink), [`ensureSymlink`](docs/filesystem.md#ensureSymlink) | Create a symbolic link; `ensureSymlink` leaves an existing destination in place. |
@@ -224,8 +224,8 @@ The path functions are re-exported from [`@zokugun/fs-path`](https://github.com/
 | [`sanitizePath`](docs/paths.md#sanitizePath), [`sanitizeSegment`](docs/paths.md#sanitizeSegment) | Sanitize a path or path segment. |
 | [`untildify`](docs/paths.md#untildify) | Expand a leading home-directory marker in a path. |
 | [`validatePath`](docs/paths.md#validatePath), [`validateSegment`](docs/paths.md#validateSegment) | Validate a path or path segment and report invalid input. |
-| [`Sanitizer`](docs/paths.md#Sanitizer) | Sanitizer utility exported by `@zokugun/fs-path`. |
 | [`PlatformPath`](docs/paths.md#PlatformPath) | Type describing the platform-specific path API. |
+| [`Sanitizer`](docs/paths.md#Sanitizer) | Sanitizer utility exported by `@zokugun/fs-path`. |
 
 The root entry also exports [`gb`](docs/filesystem.md#gb) and [`globber`](docs/filesystem.md#globber), both aliases for the globber helper namespace. Its [`micro`](docs/filesystem.md#micro), [`mini`](docs/filesystem.md#mini), and [`pico`](docs/filesystem.md#pico) functions create matchers backed by micromatch, minimatch, and picomatch respectively; these optional matcher dependencies must be available to use the corresponding factory.
 
@@ -239,18 +239,22 @@ Shared types and classes
 
 | Export | Description |
 | ------ | ----------- |
+| [`CopyFilter`](docs/filesystem.md#CopyFilter) | Callback type for filtering items during copy. |
+| [`CopyOptions`](docs/filesystem.md#CopyOptions) | Options for `copy`. |
 | [`Dir`](docs/types.md#Dir) | Directory-handle wrapper used by directory-opening helpers. |
 | [`FileHandle`](docs/types.md#FileHandle) | File-handle wrapper used by `openAsHandle`. |
 | [`FsError`](docs/types.md#FsError) | Error type for filesystem validation and helper-specific errors. |
 | [`FsResult<T>`](docs/types.md#FsResult) | Result type containing either a successful value or an error. |
 | [`FsVoidResult`](docs/types.md#FsVoidResult) | Result type for operations that do not return a value. |
 | [`Globber`](docs/filesystem.md#Globber) | Predicate used to match paths in `walk`. |
-| [`WalkItem`](docs/filesystem.md#WalkItem) | Directory entry yielded by `walk` in object mode. |
-| [`WalkOptions`](docs/filesystem.md#WalkOptions) | Options controlling `walk` filtering and traversal. |
-| [`ReadStreamOptions`](docs/filesystem.md#ReadStreamOptions) | Options for readable file streams. |
-| [`WriteStreamOptions`](docs/filesystem.md#WriteStreamOptions) | Options for writable file streams. |
-| [`StringifyJsonOptions`](docs/filesystem.md#StringifyJsonOptions) | Options for JSON serialization. |
 | [`PlatformPath`](docs/paths.md#PlatformPath) | Path API type; also exported by the `/path` entry point. |
+| [`ReadStreamOptions`](docs/filesystem.md#ReadStreamOptions) | Options for readable file streams. |
+| [`StringifyJsonOptions`](docs/filesystem.md#StringifyJsonOptions) | Options for JSON serialization. |
+| [`WalkFilter`](docs/filesystem.md#WalkFilter) | Callback type for filtering `walk` entries. |
+| [`WalkItem`](docs/filesystem.md#WalkItem) | Directory entry yielded by `walk` in object mode. |
+| [`WalkOptions`](docs/filesystem.md#WalkOptions) | Options for `walk`. |
+| [`WalkSorter`](docs/filesystem.md#WalkSorter) | Comparator used to sort `walk` entries. |
+| [`WriteStreamOptions`](docs/filesystem.md#WriteStreamOptions) | Options for writable file streams. |
 
 Function overloads and the full option/property types are available in the linked references and the package's TypeScript declarations.
 

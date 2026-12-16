@@ -140,14 +140,14 @@ describe('> when source is a directory', () => {
 	});
 
 	describe('>> when dest is a symlink', () => {
-		it('should error when dest points exactly to src and dereference is true', async () => {
+		it('should error when dest points exactly to src and preserveSymlinks=false', async () => {
 			const destinationLink = path.join(TEST_DIR, 'dest-symlink');
 			fse.symlinkSync(source, destinationLink, 'dir');
 
 			const srclenBefore = klawSync(source).length;
 			expect(srclenBefore).toBeGreaterThan(2);
 
-			const result = await fse.copyAsync(source, destinationLink, { dereference: true });
+			const result = await fse.copyAsync(source, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 
@@ -200,7 +200,7 @@ describe('> when source is a directory', () => {
 			expect(link).to.equals(source);
 		});
 
-		it('should copy the directory successfully when src is a subdir of resolved dest path and dereferene is true', async () => {
+		it('should copy the directory successfully when src is a subdir of resolved dest path and preserveSymlinks=false', async () => {
 			const sourceInDestination = path.join(TEST_DIR, 'dest', 'some', 'nested', 'src');
 			const destinationLink = path.join(TEST_DIR, 'dest-symlink');
 			await fse.copyAsync(source, sourceInDestination); // put some stuff in srcInDest
@@ -212,7 +212,7 @@ describe('> when source is a directory', () => {
 			const destlenBefore = klawSync(destination).length;
 			expect(destlenBefore).toBeGreaterThan(2);
 
-			await fse.copyAsync(sourceInDestination, destinationLink, { dereference: true });
+			await fse.copyAsync(sourceInDestination, destinationLink, { preserveSymlinks: false });
 
 			const destlenAfter = klawSync(destination).length;
 
@@ -306,7 +306,7 @@ describe('> when source is a symlink', () => {
 	});
 
 	describe('>> when dest is a symlink', () => {
-		it('should error when resolved dest path is exactly the same as resolved src path and dereference is true', async () => {
+		it('should error when resolved dest path is exactly the same as resolved src path and preserveSymlinks=false', async () => {
 			const sourceLink = path.join(TEST_DIR, 'src-symlink');
 			fse.symlinkSync(source, sourceLink, 'dir');
 			const destinationLink = path.join(TEST_DIR, 'dest-symlink');
@@ -317,7 +317,7 @@ describe('> when source is a symlink', () => {
 			expect(srclenBefore).toBeGreaterThan(2);
 			expect(destlenBefore).toBeGreaterThan(2);
 
-			const result = await fse.copyAsync(sourceLink, destinationLink, { dereference: true });
+			const result = await fse.copyAsync(sourceLink, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 

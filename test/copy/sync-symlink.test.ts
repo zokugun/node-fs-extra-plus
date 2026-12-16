@@ -44,8 +44,8 @@ it('copies symlinks by default', () => {
 	expect(fs.readlinkSync(path.join(out, 'dir-symlink'))).to.equals(path.join(source, 'dir'));
 });
 
-it('copies file contents when dereference=true', () => {
-	const result = fse.copySync(source, out, { dereference: true });
+it('copies file contents when preserveSymlinks=false', () => {
+	const result = fse.copySync(source, out, { preserveSymlinks: false });
 	expect(result.fails).to.be.false;
 
 	const fileSymlinkPath = path.join(out, 'file-symlink');

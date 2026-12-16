@@ -238,22 +238,6 @@ it('should move folders', async () => {
 // 	expect($renameCallCount).to.equals(1)
 // })
 
-describe('clobber', () => {
-	it('should be an alias for overwrite', async () => {
-		const source = `${TEST_DIR}/a-file`;
-		const destination = `${TEST_DIR}/a-folder/another-file`;
-
-		// verify file exists already
-		expect(fs.existsSync(destination)).to.be.true;
-
-		await fse.moveAsync(source, destination, { clobber: true });
-
-		const contents = fs.readFileSync(destination, 'utf8');
-		const expected = /^sonic the hedgehog\r?\n$/;
-		expect(contents).to.match(expected);
-	});
-});
-
 describe('> when trying to move a folder into itself', () => {
 	it('should produce an error', async () => {
 		const sourceDir = path.join(TEST_DIR, 'src');

@@ -7,13 +7,15 @@ import { type FsResult } from '../types/fs-result.js';
 import { areIdentical } from './are-identical.js';
 import { isSourceSubdir } from './is-source-subdir.js';
 
-export async function checkPathsAsync(source: string, destination: string, funcName: 'copy' | 'move', options: { dereference?: boolean }): Promise<FsResult<{ srcStat: BigIntStats; destStat: BigIntStats | null; isChangingCase?: boolean }>> {
-	const stats = await getStats(source, destination, options);
-	if(stats.fails) {
-		return stats;
-	}
+export async function checkPathsAsync(source: string, srcStat: BigIntStats | null, destination: string, destStat: BigIntStats | null, funcName: 'copy' | 'move', options: { preserveSymlinks?: boolean }): Promise<FsResult<{ srcStat: BigIntStats; destStat: BigIntStats | null; isChangingCase?: boolean }>> {
+	if(!srcStat) {
+		const stats = await getStatsAsync(source, destination, options);
+		if(stats.fails) {
+			return stats;
+		}
 
-	const { srcStat, destStat } = stats.value;
+		({ srcStat, destStat } = stats.value);
+	}
 
 	if(destStat) {
 		if(areIdentical(srcStat, destStat)) {
@@ -43,8 +45,8 @@ export async function checkPathsAsync(source: string, destination: string, funcN
 	return ok({ srcStat, destStat });
 }
 
-async function getStats(source: string, destination: string, options: { dereference?: boolean }): Promise<FsResult<{ srcStat: BigIntStats; destStat: BigIntStats | null }>> {
-	const statFn = options.dereference ? stat : lstat;
+export async function getStatsAsync(source: string, destination: string, options: { preserveSymlinks?: boolean }): Promise<FsResult<{ srcStat: BigIntStats; destStat: BigIntStats | null }>> {
+	const statFn = options.preserveSymlinks ? lstat : stat;
 
 	const sourceStats = await statFn(source, { bigint: true });
 	if(sourceStats.fails) {

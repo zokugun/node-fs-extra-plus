@@ -99,7 +99,7 @@ describe('dest with parent symlink', () => {
 
 describe('> when src is a directory', () => {
 	describe('>> when src is regular and dest is a symlink that points to src', () => {
-		it('should error if dereference is true', () => {
+		it('should error if preserveSymlinks=false', () => {
 			const source = path.join(TEST_DIR, 'src');
 
 			fse.mkdirsSync(source);
@@ -115,7 +115,7 @@ describe('> when src is a directory', () => {
 
 			const oldlen = klawSync(source).length;
 
-			const result = fse.copySync(source, destinationLink, { dereference: true });
+			const result = fse.copySync(source, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 
@@ -155,7 +155,7 @@ describe('> when src is a directory', () => {
 	});
 
 	describe('>> when src and dest are symlinks that point to the exact same path', () => {
-		it('should error if src and dest are the same and dereferene is true', () => {
+		it('should error if src and dest are the same and preserveSymlinks=false', () => {
 			const source = path.join(TEST_DIR, 'src');
 
 			fse.mkdirsSync(source);
@@ -171,7 +171,7 @@ describe('> when src is a directory', () => {
 			const srclenBefore = klawSync(sourceLink).length;
 			const destlenBefore = klawSync(destinationLink).length;
 
-			const result = fse.copySync(source, destinationLink, { dereference: true });
+			const result = fse.copySync(source, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 
@@ -195,7 +195,7 @@ describe('> when src is a directory', () => {
 
 describe('> when src is a file', () => {
 	describe('>> when src is regular and dest is a symlink that points to src', () => {
-		it('should error if dereference is true', () => {
+		it('should error if preserveSymlinks=false', () => {
 			const source = path.join(TEST_DIR, 'src', 'somefile.txt');
 
 			fse.ensureFileSync(source);
@@ -205,7 +205,7 @@ describe('> when src is a file', () => {
 
 			fse.symlinkSync(source, destinationLink, 'file');
 
-			const result = fse.copySync(source, destinationLink, { dereference: true });
+			const result = fse.copySync(source, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 
@@ -235,7 +235,7 @@ describe('> when src is a file', () => {
 	});
 
 	describe('>> when src and dest are symlinks that point to the exact same path', () => {
-		it('should error if src and dest are the same and dereference is true', () => {
+		it('should error if src and dest are the same and preserveSymlinks=false', () => {
 			const source = path.join(TEST_DIR, 'src', 'srcfile.txt');
 
 			fse.outputFileSync(source, 'src data');
@@ -248,7 +248,7 @@ describe('> when src is a file', () => {
 
 			fse.symlinkSync(source, destinationLink, 'file');
 
-			const result = fse.copySync(sourceLink, destinationLink, { dereference: true });
+			const result = fse.copySync(sourceLink, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 

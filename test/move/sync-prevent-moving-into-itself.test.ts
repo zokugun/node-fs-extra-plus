@@ -165,14 +165,14 @@ describe('> when source is a directory', () => {
 	});
 
 	describe('>> when dest is a symlink', () => {
-		it('should error when dest points exactly to src and dereference is true', () => {
+		it('should error when dest points exactly to src and preserveSymlinks=false', () => {
 			const destinationLink = path.join(TEST_DIR, 'dest-symlink');
 			fs.symlinkSync(source, destinationLink, 'dir');
 
 			const srclenBefore = klawSync(source).length;
 			expect(srclenBefore).toBeGreaterThan(2);
 
-			const result = fse.moveSync(source, destinationLink, { dereference: true });
+			const result = fse.moveSync(source, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 
@@ -292,7 +292,7 @@ describe('> when source is a symlink', () => {
 	});
 
 	describe('>> when dest is a symlink', () => {
-		it('should error when resolved dest path is exactly the same as resolved src path and dereferene is true', () => {
+		it('should error when resolved dest path is exactly the same as resolved src path and preserveSymlinks=false', () => {
 			const sourceLink = path.join(TEST_DIR, 'src-symlink');
 			fs.symlinkSync(source, sourceLink, 'dir');
 			const destinationLink = path.join(TEST_DIR, 'dest-symlink');
@@ -303,7 +303,7 @@ describe('> when source is a symlink', () => {
 			expect(srclenBefore).toBeGreaterThan(2);
 			expect(destlenBefore).toBeGreaterThan(2);
 
-			const result = fse.moveSync(sourceLink, destinationLink, { dereference: true });
+			const result = fse.moveSync(sourceLink, destinationLink, { preserveSymlinks: false });
 			expect(result.fails).to.be.true;
 			expect(result.error!.message).to.equals('Source and destination must not be the same.');
 

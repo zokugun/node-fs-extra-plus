@@ -1,7 +1,6 @@
 import type{ Result } from '@zokugun/xtry';
 import type { PathLike, Stats } from 'node:fs';
-import type { MaybePromise } from '../types/types.js';
-import type { WalkItem, WalkOptions } from '../types/walk.js';
+import type { WalkFilterAsync, WalkItem, WalkOptionsAsync } from '../types/walk.js';
 
 import { isFunction } from '@zokugun/is-it-type';
 import { err, ok } from '@zokugun/xtry';
@@ -16,11 +15,11 @@ async function * emptyGenerator(): AsyncGenerator<Result<string | WalkItem, Node
 	// no yield
 }
 
-export async function walk(dir: PathLike, options: WalkOptions<MaybePromise<boolean>> & { asPaths: true; collect: true }): Promise<Result<string[], NodeJS.ErrnoException | FsError>>;
-export async function walk(dir: PathLike, options: WalkOptions<MaybePromise<boolean>> & { collect: true }): Promise<Result<WalkItem[], NodeJS.ErrnoException | FsError>>;
-export async function walk(dir: PathLike, options: WalkOptions<MaybePromise<boolean>> & { asPaths: true }): Promise<Result<AsyncGenerator<Result<string, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>>;
-export async function walk(dir: PathLike, options?: WalkOptions<MaybePromise<boolean>>): Promise<Result<AsyncGenerator<Result<WalkItem, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>>;
-export async function walk(dir: PathLike, options: WalkOptions<MaybePromise<boolean>> = {}): Promise<Result<AsyncGenerator<Result<string | WalkItem, NodeJS.ErrnoException>> | string[] | WalkItem[], NodeJS.ErrnoException | FsError>> {
+export async function walk(dir: PathLike, options: WalkOptionsAsync & { asPaths: true; collect: true }): Promise<Result<string[], NodeJS.ErrnoException | FsError>>;
+export async function walk(dir: PathLike, options: WalkOptionsAsync & { collect: true }): Promise<Result<WalkItem[], NodeJS.ErrnoException | FsError>>;
+export async function walk(dir: PathLike, options: WalkOptionsAsync & { asPaths: true }): Promise<Result<AsyncGenerator<Result<string, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>>;
+export async function walk(dir: PathLike, options?: WalkOptionsAsync): Promise<Result<AsyncGenerator<Result<WalkItem, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>>;
+export async function walk(dir: PathLike, options: WalkOptionsAsync = {}): Promise<Result<AsyncGenerator<Result<string | WalkItem, NodeJS.ErrnoException>> | string[] | WalkItem[], NodeJS.ErrnoException | FsError>> {
 	if(options.maxDepth === -1) {
 		options.maxDepth = Number.POSITIVE_INFINITY;
 	}
@@ -88,7 +87,7 @@ export async function walk(dir: PathLike, options: WalkOptions<MaybePromise<bool
 	const rootItem = toItem(absolute ? basePath : '', rootStats.value);
 	let index = 0;
 
-	const isAllowed: (item: WalkItem, index: number) => Promise<boolean>
+	const isAllowed: WalkFilterAsync
 		= matcher
 			? (filter ? (async (item, index) => matcher(item.path) && await filter(item, index)) : (async ({ path }) => matcher(path)))
 			: (filter ? (async (item, index) => await filter(item, index)) : (async () => true));

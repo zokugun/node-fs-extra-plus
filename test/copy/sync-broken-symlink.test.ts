@@ -32,13 +32,13 @@ afterEach(async () => {
 });
 
 describe('when symlink is broken', () => {
-	it('should not throw error if dereference is false', () => {
+	it('should not throw error if preserveSymlinks=false', () => {
 		const result = fse.copySync(source, destination);
 		expect(result.fails).to.be.false;
 	});
 
 	it('should throw error if dereference is true', () => {
-		const result = fse.copySync(source, destination, { dereference: true });
+		const result = fse.copySync(source, destination, { preserveSymlinks: false });
 		expect(result.fails).to.be.true;
 		expect(isNodeError(result.error)).to.be.true;
 		expect((result.error as NodeJS.ErrnoException).code).to.equals('ENOENT');

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fse from '../../src/index.js';
+import { SyncCopyFilter } from '../../src/types/copy.js';
 
 const SIZE = (16 * 64 * 1024) + 7;
 const TEST_DIR = path.join(os.tmpdir(), 'test-fs-extra', 'copy-sync-dir');
@@ -108,9 +109,9 @@ describe('> when filter is used', () => {
 
 		const destinationDir = path.join(TEST_DIR, 'dest');
 		const destinationFile = path.join(destinationDir, 'destfile.css');
-		const filter = (s: string) => path.extname(s) !== '.css' && !fs.statSync(s).isDirectory();
+		const filter: SyncCopyFilter = (s) => path.extname(s.path) !== '.css' && !s.stats.isDirectory();
 
-		fse.copySync(sourceFile, destinationFile, filter);
+		fse.copySync(sourceFile, destinationFile, { filter });
 
 		expect(fs.existsSync(destinationDir)).to.be.false;
 	});
@@ -118,7 +119,7 @@ describe('> when filter is used', () => {
 	it('should apply filter recursively', () => {
 		const files = 2;
 		// Don't match anything that ends with a digit higher than 0:
-		const filter = (s: string) => /(0|\D)$/i.test(s);
+		const filter: SyncCopyFilter = (s) => /(0|\D)$/i.test(s.path);
 
 		fse.mkdirSync(source);
 
@@ -133,7 +134,7 @@ describe('> when filter is used', () => {
 			fse.writeFileSync(path.join(subdir, i.toString()), crypto.randomBytes(SIZE));
 		}
 
-		fse.copySync(source, destination, filter);
+		fse.copySync(source, destination, { filter });
 
 		expect(fs.existsSync(destination)).to.be.true;
 		expect(files).toBeGreaterThan(1);
@@ -161,7 +162,7 @@ describe('> when filter is used', () => {
 
 	it('should apply the filter to directory names', () => {
 		const ignore = 'ignore';
-		const filter = (s: string) => s.includes(ignore);
+		const filter: SyncCopyFilter = (s) => s.path.includes(ignore);
 
 		fse.mkdirSync(source);
 
@@ -170,7 +171,7 @@ describe('> when filter is used', () => {
 
 		fse.writeFileSync(path.join(ignoreDir, 'file'), crypto.randomBytes(SIZE));
 
-		fse.copySync(source, destination, filter);
+		fse.copySync(source, destination, { filter });
 
 		expect(fs.existsSync(path.join(destination, ignore)), 'directory was not ignored').to.be.false;
 		expect(fs.existsSync(path.join(destination, ignore, 'file')), 'file was not ignored').to.be.false;
@@ -179,7 +180,7 @@ describe('> when filter is used', () => {
 	it('should apply filter when it is applied only to dest', async () => {
 		const timeCond = Date.now();
 
-		const filter = (_s: string, d: string) => fs.statSync(d).mtime.getTime() < timeCond;
+		const filter: SyncCopyFilter = (_s, d) => (d.stats?.mtime.getTime() ?? 0) < timeCond;
 
 		const destination = path.join(TEST_DIR, 'dest');
 
@@ -189,14 +190,14 @@ describe('> when filter is used', () => {
 
 		fse.outputFileSync(path.join(source, 'somefile.html'), 'some data');
 		fse.mkdirSync(destination);
-		fse.copySync(source, destination, filter);
+		fse.copySync(source, destination, { filter });
 
 		expect(fs.existsSync(path.join(destination, 'somefile.html'))).to.be.false;
 	});
 
 	it('should apply filter when it is applied to both src and dest', async () => {
 		const timeCond = Date.now();
-		const filter = (s: string, d: string) => s.split('.').pop() !== 'css' && fs.statSync(path.dirname(d)).mtime.getTime() > timeCond;
+		const filter: SyncCopyFilter = (s, d) => s.path.split('.').pop() !== 'css' && fs.statSync(path.dirname(d.path)).mtime.getTime() > timeCond;
 
 		const destination = path.join(TEST_DIR, 'dest');
 
@@ -218,9 +219,9 @@ describe('> when filter is used', () => {
 
 		fse.mkdirSync(destination);
 
-		fse.copySync(sourceFile1, destinationFile1, filter);
-		fse.copySync(sourceFile2, destinationFile2, filter);
-		fse.copySync(sourceFile3, destinationFile3, filter);
+		fse.copySync(sourceFile1, destinationFile1, { filter });
+		fse.copySync(sourceFile2, destinationFile2, { filter });
+		fse.copySync(sourceFile3, destinationFile3, { filter });
 
 		expect(fs.existsSync(destinationFile1)).to.be.true;
 		expect(fs.existsSync(destinationFile2)).to.be.false;

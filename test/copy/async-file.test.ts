@@ -30,7 +30,7 @@ describe('> when dest exists and is a directory', () => {
 	});
 });
 
-it('should copy the file synchronously', async () => {
+it('should copy the file asynchronously', async () => {
 	const fileSource = path.join(TEST_DIR, 'TEST_fs-extra_src');
 	const fileDestination = path.join(TEST_DIR, 'TEST_fs-extra_copy');
 
@@ -38,7 +38,8 @@ it('should copy the file synchronously', async () => {
 
 	const sourceMd5 = crypto.createHash('md5').update(fs.readFileSync(fileSource)).digest('hex');
 
-	await fse.copyAsync(fileSource, fileDestination);
+	const result = await fse.copyAsync(fileSource, fileDestination);
+	expect(result.fails).to.be.false;
 
 	const destinationMd5 = crypto.createHash('md5').update(fs.readFileSync(fileDestination)).digest('hex');
 
@@ -77,7 +78,7 @@ it('should maintain file mode', async () => {
 	expect(statDestination.mode).to.equals(statSource.mode);
 });
 
-it('should only copy files allowed by filter fn', async () => {
+it('should only copy files allowed by filter', async () => {
 	const sourceFile1 = path.join(TEST_DIR, '1.html');
 	const sourceFile2 = path.join(TEST_DIR, '2.css');
 	const sourceFile3 = path.join(TEST_DIR, '3.jade');
@@ -90,11 +91,11 @@ it('should only copy files allowed by filter fn', async () => {
 	const destinationFile2 = path.join(TEST_DIR, 'dest2.css');
 	const destinationFile3 = path.join(TEST_DIR, 'dest3.jade');
 
-	const filter = async (s: string) => s.split('.').pop() !== 'css';
+	const filter = ({ path }) => path.split('.').pop() !== 'css';
 
-	await fse.copyAsync(sourceFile1, destinationFile1, filter);
-	await fse.copyAsync(sourceFile2, destinationFile2, filter);
-	await fse.copyAsync(sourceFile3, destinationFile3, filter);
+ 	await fse.copyAsync(sourceFile1, destinationFile1, { filter });
+	await fse.copyAsync(sourceFile2, destinationFile2, { filter });
+	await fse.copyAsync(sourceFile3, destinationFile3, { filter });
 
 	expect(fs.existsSync(destinationFile1)).to.be.true;
 	expect(fs.existsSync(destinationFile2)).to.be.false;
@@ -114,7 +115,7 @@ it('should not call filter fn more than needed', async () => {
 		return true;
 	};
 
-	await fse.copyAsync(source, destination, filter);
+	await fse.copyAsync(source, destination, { filter });
 
 	expect(filterCallCount).to.equals(1);
 	expect(fs.existsSync(destination)).to.be.true;
@@ -127,7 +128,9 @@ describe('> when the destination dir does not exist', () => {
 		const data = 'did it copy?\n';
 
 		fse.writeFileSync(source, data, 'utf8');
-		await fse.copyAsync(source, destination);
+
+		const result = await fse.copyAsync(source, destination);
+		expect(result.fails).to.be.false;
 
 		const data2 = fs.readFileSync(destination, 'utf8');
 
@@ -237,26 +240,5 @@ describe('> when overwrite option is passed', () => {
 				expect(destinationDataNew).to.equals(sourceData);
 			});
 		});
-	});
-});
-
-describe('clobber', () => {
-	const source = path.join(TEST_DIR, 'src-file');
-	const destination = path.join(TEST_DIR, 'des-file');
-	const sourceData = 'some src data';
-	const destinationData = 'some dest data';
-
-	beforeEach(() => {
-		fs.writeFileSync(source, sourceData);
-		fs.writeFileSync(destination, destinationData);
-	});
-
-	it('is an alias for overwrite', async () => {
-		await fse.copyAsync(source, destination, { clobber: false });
-
-		// copy never happened
-		const destinationDataNew = fs.readFileSync(destination, 'utf8');
-
-		expect(destinationDataNew).to.equals(destinationData);
 	});
 });

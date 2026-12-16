@@ -1,24 +1,43 @@
 import type { BigIntStats, Stats } from 'node:fs';
+import type { CopyOptionsAsync, CopyFilterAsync } from '../types/copy.js';
+import type { FsVoidResult } from '../types/fs-void-result.js';
+
+import { isFunction } from '@zokugun/is-it-type';
+import { err, OK, xdefer } from '@zokugun/xtry/async';
 import path from 'node:path';
 import process from 'node:process';
-import { err, OK, OK_TRUE, xdefer, xtry } from '@zokugun/xtry/async';
+
 import { mkdirs } from '../ensure-dir/async.js';
 import * as fs from '../fs/async.js';
+import { pico } from '../globber/index.js';
 import { isExisting } from '../is-existing/async.js';
 import { openDir } from '../open-dir/async.js';
 import { FsError } from '../types/fs-error.js';
-import { type FsResult } from '../types/fs-result.js';
-import { type FsVoidResult } from '../types/fs-void-result.js';
 import { checkParentPathsAsync } from '../utils/check-parent-paths-async.js';
-import { checkPathsAsync } from '../utils/check-paths-async.js';
+import { checkPathsAsync, getStatsAsync } from '../utils/check-paths-async.js';
 import { isSourceSubdir } from '../utils/is-source-subdir.js';
 import { utimesMillisAsync } from '../utils/utimes-async.js';
-import { type CopyFilterAsync, type CopyOptions, type CopyOptionsInput, normalizeOptions } from './options.js';
 
-export async function copy(source: string, destination: string, options?: CopyOptionsInput<CopyFilterAsync>): Promise<FsVoidResult> { // {{{
-	const normalizedOptions = normalizeOptions(options);
+type Options = Required<Pick<CopyOptionsAsync, 'errorOnExist' | 'overwrite' | 'preserveSymlinks' | 'preserveTimestamps'>>;
 
-	const stats = await checkPathsAsync(source, destination, 'copy', normalizedOptions);
+export async function copy(source: string, destination: string, options: CopyOptionsAsync = {}): Promise<FsVoidResult> { // {{{
+	const {
+		errorOnExist = false,
+		filter,
+		glob,
+		overwrite = true,
+		preserveSymlinks = true,
+		preserveTimestamps = false,
+	} = options;
+
+	const normalizedOptions = {
+		errorOnExist,
+		overwrite,
+		preserveSymlinks,
+		preserveTimestamps,
+	};
+
+	const stats = await checkPathsAsync(source, null, destination, null, 'copy', normalizedOptions);
 	if(stats.fails) {
 		return stats;
 	}
@@ -30,12 +49,23 @@ export async function copy(source: string, destination: string, options?: CopyOp
 		return check;
 	}
 
-	const filterResult = await runFilter(source, destination, normalizedOptions);
-	if(filterResult.fails) {
-		return filterResult;
+	let matcher: ((path: string) => boolean) | undefined;
+
+	if(glob) {
+		if(isFunction(glob)) {
+			matcher = glob;
+		}
+		else {
+			matcher = pico(glob);
+		}
 	}
 
-	if(!filterResult.value) {
+	const isAllowed: CopyFilterAsync
+		= matcher
+			? (filter ? (async (source, destination) => matcher(source.path) && await filter(source, destination)) : (async ({ path }) => matcher(path)))
+			: (filter ? (async (source, destination) => await filter(source, destination)) : (async () => true));
+
+	if(!(await isAllowed({ path: source, stats: srcStat }, { path: destination, stats: destStat }))) {
 		return OK;
 	}
 
@@ -48,19 +78,11 @@ export async function copy(source: string, destination: string, options?: CopyOp
 		}
 	}
 
-	return getStatsAndPerformCopy(destStat, source, destination, normalizedOptions);
+	return getStatsAndPerformCopy(destStat, source, destination, isAllowed, normalizedOptions);
 } // }}}
 
-async function runFilter(source: string, destination: string, { filter }: CopyOptions<CopyFilterAsync>): Promise<FsResult<boolean>> { // {{{
-	if(!filter) {
-		return OK_TRUE;
-	}
-
-	return xtry(filter(source, destination));
-} // }}}
-
-async function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions<CopyFilterAsync>): Promise<FsVoidResult> { // {{{
-	const statFn = options.dereference ? fs.stat : fs.lstat;
+async function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterAsync, options: Options): Promise<FsVoidResult> { // {{{
+	const statFn = options.preserveSymlinks ? fs.lstat : fs.stat;
 
 	const sourceStats = await statFn(source);
 	if(sourceStats.fails) {
@@ -68,7 +90,7 @@ async function getStatsAndPerformCopy(destinationStat: BigIntStats | null, sourc
 	}
 
 	if(sourceStats.value.isDirectory()) {
-		return onDir(sourceStats.value, destinationStat, source, destination, options);
+		return onDir(sourceStats.value, destinationStat, source, destination, isAllowed, options);
 	}
 	else if(sourceStats.value.isFile() || sourceStats.value.isCharacterDevice() || sourceStats.value.isBlockDevice()) {
 		return onFile(sourceStats.value, destinationStat, source, destination, options);
@@ -86,9 +108,9 @@ async function getStatsAndPerformCopy(destinationStat: BigIntStats | null, sourc
 	return err(new FsError(`Unknown file: ${source}`));
 } // }}}
 
-async function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions<CopyFilterAsync>): Promise<FsVoidResult> { // {{{
+async function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterAsync, options: Options): Promise<FsVoidResult> { // {{{
 	if(destinationStat) {
-		return copyDir(source, destination, options);
+		return copyDir(source, destination, isAllowed, options);
 	}
 
 	const mkdResult = await mkdirs(destination);
@@ -96,7 +118,7 @@ async function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, sou
 		return mkdResult;
 	}
 
-	const cpResult = await copyDir(source, destination, options);
+	const cpResult = await copyDir(source, destination, isAllowed, options);
 	if(cpResult.fails) {
 		return cpResult;
 	}
@@ -109,7 +131,7 @@ async function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, sou
 	return OK;
 } // }}}
 
-async function copyDir(source: string, destination: string, options: CopyOptions<CopyFilterAsync>): Promise<FsVoidResult> { // {{{
+async function copyDir(source: string, destination: string, isAllowed: CopyFilterAsync, options: Options): Promise<FsVoidResult> { // {{{
 	const dirResult = await openDir(source);
 	if(dirResult.fails) {
 		return dirResult;
@@ -133,21 +155,23 @@ async function copyDir(source: string, destination: string, options: CopyOptions
 		const sourceItem = path.join(source, name);
 		const destinationItem = path.join(destination, name);
 
-		const filterResult = await runFilter(sourceItem, destinationItem, options);
-		if(filterResult.fails) {
-			return filterResult;
+		const stats = await getStatsAsync(sourceItem, destinationItem, options);
+		if(stats.fails) {
+			return stats;
 		}
 
-		if(!filterResult.value) {
+		const { srcStat, destStat } = stats.value;
+
+		if(!(await isAllowed({ path: sourceItem, stats: srcStat }, { path: destinationItem, stats: destStat }))) {
 			continue;
 		}
 
-		const checkResult = await checkPathsAsync(sourceItem, destinationItem, 'copy', options);
+		const checkResult = await checkPathsAsync(sourceItem, srcStat, destinationItem, destStat, 'copy', options);
 		if(checkResult.fails) {
 			return close(checkResult);
 		}
 
-		const result = await getStatsAndPerformCopy(checkResult.value.destStat, sourceItem, destinationItem, options);
+		const result = await getStatsAndPerformCopy(checkResult.value.destStat, sourceItem, destinationItem, isAllowed, options);
 		if(result.fails) {
 			return close(result);
 		}
@@ -156,7 +180,7 @@ async function copyDir(source: string, destination: string, options: CopyOptions
 	return close(OK);
 } // }}}
 
-async function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions): Promise<FsVoidResult> { // {{{
+async function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: Options): Promise<FsVoidResult> { // {{{
 	if(!destinationStat) {
 		return copyFile(sourceStat, source, destination, options);
 	}
@@ -177,7 +201,7 @@ async function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, so
 	return OK;
 } // }}}
 
-async function copyFile(sourceStat: Stats, source: string, destination: string, options: CopyOptions): Promise<FsVoidResult> { // {{{
+async function copyFile(sourceStat: Stats, source: string, destination: string, options: Options): Promise<FsVoidResult> { // {{{
 	const cpResult = await fs.copyFile(source, destination);
 	if(cpResult.fails) {
 		return cpResult;
@@ -223,13 +247,13 @@ async function makeFileWritable(destination: string, sourceMode: number): Promis
 	return fs.chmod(destination, sourceMode | 0o200);
 } // }}}
 
-async function onLink(destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions): Promise<FsVoidResult> { // {{{
+async function onLink(destinationStat: BigIntStats | null, source: string, destination: string, options: Options): Promise<FsVoidResult> { // {{{
 	let resolveResult = await fs.readlink(source);
 	if(resolveResult.fails) {
 		return resolveResult;
 	}
 
-	const resolvedSource = options.dereference ? path.resolve(process.cwd(), resolveResult.value) : resolveResult.value;
+	const resolvedSource = options.preserveSymlinks ? resolveResult.value : path.resolve(process.cwd(), resolveResult.value);
 
 	if(!destinationStat) {
 		return fs.symlink(resolvedSource, destination);
@@ -249,7 +273,7 @@ async function onLink(destinationStat: BigIntStats | null, source: string, desti
 		resolvedDestination = resolveResult.value;
 	}
 
-	if(options.dereference) {
+	if(!options.preserveSymlinks) {
 		resolvedDestination = path.resolve(process.cwd(), resolvedDestination);
 	}
 

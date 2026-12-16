@@ -1,25 +1,24 @@
-import path from 'node:path';
+import type { FsVoidResult } from '../types/fs-void-result.js';
+import type { MoveOptions } from '../types/move.js';
+
 import { err, OK } from '@zokugun/xtry/async';
+import path from 'node:path';
+
 import { copy } from '../copy/async.js';
 import { mkdirs } from '../ensure-dir/async.js';
 import { rename } from '../fs/async.js';
 import { isExisting } from '../is-existing/async.js';
 import { remove } from '../remove/async.js';
 import { FsError } from '../types/fs-error.js';
-import { type FsVoidResult } from '../types/fs-void-result.js';
 import { checkParentPathsAsync } from '../utils/check-parent-paths-async.js';
 import { checkPathsAsync } from '../utils/check-paths-async.js';
 
-type MoveOptions = {
-	dereference?: boolean;
-	overwrite?: boolean;
-	clobber?: boolean;
-};
-
 export async function move(source: string, destination: string, options: MoveOptions = {}): Promise<FsVoidResult> {
-	const overwrite = Boolean(options.overwrite ?? options.clobber);
+	options.preserveSymlinks ??= true;
 
-	const checkPathsResult = await checkPathsAsync(source, destination, 'move', options);
+	const overwrite = options.overwrite ?? false;
+
+	const checkPathsResult = await checkPathsAsync(source, null, destination, null, 'move', options);
 	if(checkPathsResult.fails) {
 		return checkPathsResult;
 	}

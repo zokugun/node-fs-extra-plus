@@ -1,24 +1,43 @@
 import type { BigIntStats, Stats } from 'node:fs';
+import type { FsVoidResult } from '../types/fs-void-result.js';
+
+import { isFunction } from '@zokugun/is-it-type';
+import { err, OK, xdefer } from '@zokugun/xtry/sync';
 import path from 'node:path';
 import process from 'node:process';
-import { err, OK, OK_TRUE, xdefer, xtry } from '@zokugun/xtry/sync';
+
 import { mkdirs } from '../ensure-dir/sync.js';
 import * as fs from '../fs/sync.js';
+import { pico } from '../globber/index.js';
 import { isExisting } from '../is-existing/sync.js';
 import { openDir } from '../open-dir/sync.js';
 import { FsError } from '../types/fs-error.js';
-import { type FsResult } from '../types/fs-result.js';
-import { type FsVoidResult } from '../types/fs-void-result.js';
 import { checkParentPathsSync } from '../utils/check-parent-paths-sync.js';
-import { checkPathsSync } from '../utils/check-paths-sync.js';
+import { checkPathsSync, getStatsSync } from '../utils/check-paths-sync.js';
 import { isSourceSubdir } from '../utils/is-source-subdir.js';
 import { utimesMillisSync } from '../utils/utimes-sync.js';
-import { type CopyFilterSync, type CopyOptions, type CopyOptionsInput, normalizeOptions } from './options.js';
+import { CopyFilterSync, CopyOptionsSync } from '../types/copy.js';
 
-export function copy(source: string, destination: string, options?: CopyOptionsInput<CopyFilterSync>): FsVoidResult { // {{{
-	const normalizedOptions = normalizeOptions(options);
+type Options = Required<Pick<CopyOptionsSync, 'errorOnExist' | 'overwrite' | 'preserveSymlinks' | 'preserveTimestamps'>>;
 
-	const stats = checkPathsSync(source, destination, 'copy', normalizedOptions);
+export function copy(source: string, destination: string, options: CopyOptionsSync = {}): FsVoidResult { // {{{
+	const {
+		errorOnExist = false,
+		filter,
+		glob,
+		overwrite = true,
+		preserveSymlinks = true,
+		preserveTimestamps = false,
+	} = options;
+
+	const normalizedOptions = {
+		errorOnExist,
+		overwrite,
+		preserveSymlinks,
+		preserveTimestamps,
+	};
+
+	const stats = checkPathsSync(source, null, destination, null, 'copy', normalizedOptions);
 	if(stats.fails) {
 		return stats;
 	}
@@ -30,12 +49,23 @@ export function copy(source: string, destination: string, options?: CopyOptionsI
 		return check;
 	}
 
-	const filterResult = runFilter(source, destination, normalizedOptions);
-	if(filterResult.fails) {
-		return filterResult;
+	let matcher: ((path: string) => boolean) | undefined;
+
+	if(glob) {
+		if(isFunction(glob)) {
+			matcher = glob;
+		}
+		else {
+			matcher = pico(glob);
+		}
 	}
 
-	if(!filterResult.value) {
+	const isAllowed: CopyFilterSync
+		= matcher
+			? (filter ? (source, destination) => matcher(source.path) && filter(source, destination) : (({ path }) => matcher(path)))
+			: (filter ? ((source, destination) => filter(source, destination)) : (() => true));
+
+	if(!isAllowed({ path: source, stats: srcStat }, { path: destination, stats: destStat })) {
 		return OK;
 	}
 
@@ -48,19 +78,11 @@ export function copy(source: string, destination: string, options?: CopyOptionsI
 		}
 	}
 
-	return getStatsAndPerformCopy(destStat, source, destination, normalizedOptions);
+	return getStatsAndPerformCopy(destStat, source, destination, isAllowed, normalizedOptions);
 } // }}}
 
-function runFilter(source: string, destination: string, { filter }: CopyOptions<CopyFilterSync>): FsResult<boolean> { // {{{
-	if(!filter) {
-		return OK_TRUE;
-	}
-
-	return xtry(() => filter(source, destination));
-} // }}}
-
-function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions<CopyFilterSync>): FsVoidResult { // {{{
-	const statFn = options.dereference ? fs.stat : fs.lstat;
+function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterSync, options: Options): FsVoidResult { // {{{
+	const statFn = options.preserveSymlinks ? fs.lstat : fs.stat;
 
 	const sourceStats = statFn(source);
 	if(sourceStats.fails) {
@@ -68,7 +90,7 @@ function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: str
 	}
 
 	if(sourceStats.value.isDirectory()) {
-		return onDir(sourceStats.value, destinationStat, source, destination, options);
+		return onDir(sourceStats.value, destinationStat, source, destination, isAllowed, options);
 	}
 	else if(sourceStats.value.isFile() || sourceStats.value.isCharacterDevice() || sourceStats.value.isBlockDevice()) {
 		return onFile(sourceStats.value, destinationStat, source, destination, options);
@@ -86,9 +108,9 @@ function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: str
 	return err(new FsError(`Unknown file: ${source}`));
 } // }}}
 
-function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions<CopyFilterSync>): FsVoidResult { // {{{
+function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterSync, options: Options): FsVoidResult { // {{{
 	if(destinationStat) {
-		return copyDir(source, destination, options);
+		return copyDir(source, destination, isAllowed, options);
 	}
 
 	const mkdResult = mkdirs(destination);
@@ -96,7 +118,7 @@ function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: s
 		return mkdResult;
 	}
 
-	const cpResult = copyDir(source, destination, options);
+	const cpResult = copyDir(source, destination, isAllowed, options);
 	if(cpResult.fails) {
 		return cpResult;
 	}
@@ -109,7 +131,7 @@ function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: s
 	return OK;
 } // }}}
 
-function copyDir(source: string, destination: string, options: CopyOptions<CopyFilterSync>): FsVoidResult { // {{{
+function copyDir(source: string, destination: string, isAllowed: CopyFilterSync, options: Options): FsVoidResult { // {{{
 	const dirResult = openDir(source);
 	if(dirResult.fails) {
 		return dirResult;
@@ -133,21 +155,22 @@ function copyDir(source: string, destination: string, options: CopyOptions<CopyF
 		const sourceItem = path.join(source, name);
 		const destinationItem = path.join(destination, name);
 
-		const filterResult = runFilter(sourceItem, destinationItem, options);
-		if(filterResult.fails) {
-			return filterResult;
+		const stats = getStatsSync(sourceItem, destinationItem, options);
+		if(stats.fails) {
+			return stats;
 		}
 
-		if(!filterResult.value) {
+		const { srcStat, destStat } = stats.value;
+
+		if(!isAllowed({ path: sourceItem, stats: srcStat }, { path: destinationItem, stats: destStat })) {
 			continue;
 		}
-
-		const checkResult = checkPathsSync(sourceItem, destinationItem, 'copy', options);
+		const checkResult = checkPathsSync(sourceItem, srcStat, destinationItem, destStat, 'copy', options);
 		if(checkResult.fails) {
 			return close(checkResult);
 		}
 
-		const result = getStatsAndPerformCopy(checkResult.value.destStat, sourceItem, destinationItem, options);
+		const result = getStatsAndPerformCopy(checkResult.value.destStat, sourceItem, destinationItem, isAllowed, options);
 		if(result.fails) {
 			return close(result);
 		}
@@ -156,7 +179,7 @@ function copyDir(source: string, destination: string, options: CopyOptions<CopyF
 	return close(OK);
 } // }}}
 
-function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions): FsVoidResult { // {{{
+function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: Options): FsVoidResult { // {{{
 	if(!destinationStat) {
 		return copyFile(sourceStat, source, destination, options);
 	}
@@ -177,7 +200,7 @@ function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: 
 	return OK;
 } // }}}
 
-function copyFile(sourceStat: Stats, source: string, destination: string, options: CopyOptions): FsVoidResult { // {{{
+function copyFile(sourceStat: Stats, source: string, destination: string, options: Options): FsVoidResult { // {{{
 	const cpResult = fs.copyFile(source, destination);
 	if(cpResult.fails) {
 		return cpResult;
@@ -223,13 +246,13 @@ function makeFileWritable(destination: string, sourceMode: number): FsVoidResult
 	return fs.chmod(destination, sourceMode | 0o200);
 } // }}}
 
-function onLink(destinationStat: BigIntStats | null, source: string, destination: string, options: CopyOptions): FsVoidResult { // {{{
+function onLink(destinationStat: BigIntStats | null, source: string, destination: string, options: Options): FsVoidResult { // {{{
 	let resolveResult = fs.readlink(source);
 	if(resolveResult.fails) {
 		return resolveResult;
 	}
 
-	const resolvedSource = options.dereference ? path.resolve(process.cwd(), resolveResult.value) : resolveResult.value;
+	const resolvedSource = options.preserveSymlinks ? resolveResult.value : path.resolve(process.cwd(), resolveResult.value);
 
 	if(!destinationStat) {
 		return fs.symlink(resolvedSource, destination);
@@ -249,7 +272,7 @@ function onLink(destinationStat: BigIntStats | null, source: string, destination
 		resolvedDestination = resolveResult.value;
 	}
 
-	if(options.dereference) {
+	if(!options.preserveSymlinks) {
 		resolvedDestination = path.resolve(process.cwd(), resolvedDestination);
 	}
 

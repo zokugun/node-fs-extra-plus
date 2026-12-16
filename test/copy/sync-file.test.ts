@@ -1,8 +1,11 @@
+import type { SyncCopyFilter } from '../../src/types/copy.js';
+
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import fse from '../../src/index.js';
 
 const SIZE = (16 * 64 * 1024) + 7;
@@ -90,11 +93,11 @@ it('should only copy files allowed by filter fn', () => {
 	const destinationFile2 = path.join(TEST_DIR, 'dest2.css');
 	const destinationFile3 = path.join(TEST_DIR, 'dest3.jade');
 
-	const filter = (s: string) => s.split('.').pop() !== 'css';
+	const filter: SyncCopyFilter = (s) => s.path.split('.').pop() !== 'css';
 
-	fse.copySync(sourceFile1, destinationFile1, filter);
-	fse.copySync(sourceFile2, destinationFile2, filter);
-	fse.copySync(sourceFile3, destinationFile3, filter);
+	fse.copySync(sourceFile1, destinationFile1, { filter });
+	fse.copySync(sourceFile2, destinationFile2, { filter });
+	fse.copySync(sourceFile3, destinationFile3, { filter });
 
 	expect(fs.existsSync(destinationFile1)).to.be.true;
 	expect(fs.existsSync(destinationFile2)).to.be.false;
@@ -114,7 +117,7 @@ it('should not call filter fn more than needed', () => {
 		return true;
 	};
 
-	fse.copySync(source, destination, filter);
+	fse.copySync(source, destination, { filter });
 
 	expect(filterCallCount).to.equals(1);
 	expect(fs.existsSync(destination)).to.be.true;
@@ -237,26 +240,5 @@ describe('> when overwrite option is passed', () => {
 				expect(destinationDataNew).to.equals(sourceData);
 			});
 		});
-	});
-});
-
-describe('clobber', () => {
-	const source = path.join(TEST_DIR, 'src-file');
-	const destination = path.join(TEST_DIR, 'des-file');
-	const sourceData = 'some src data';
-	const destinationData = 'some dest data';
-
-	beforeEach(() => {
-		fs.writeFileSync(source, sourceData);
-		fs.writeFileSync(destination, destinationData);
-	});
-
-	it('is an alias for overwrite', () => {
-		fse.copySync(source, destination, { clobber: false });
-
-		// copy never happened
-		const destinationDataNew = fs.readFileSync(destination, 'utf8');
-
-		expect(destinationDataNew).to.equals(destinationData);
 	});
 });

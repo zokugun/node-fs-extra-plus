@@ -8,9 +8,22 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 [Unreleased]
 ------------
 
+### Breaking
+
+- rename `dereference` option as `preserveSymlinks` in `copy` and `move` functions
+- the `filter` option in `copy` function use `{ path: string; stats: BigIntStats }` instead of `string`
+
+### Removed
+
+- remove `clobber` option from `copy` and `move` functions
+
 ### Changed
 
 - the async `walk` function supports async `filter` option
+
+### Added
+
+- add `glob` option in `copy` function
 
 [v0.8.1] | 2026-11-18
 ---------------------

@@ -1,22 +1,24 @@
-import { type PathLike, type Stats } from 'node:fs';
-import path from 'node:path';
+import type { PathLike, Stats } from 'node:fs';
+import type { Globber, WalkFilterSync, WalkItem, WalkOptionsSync } from '../types/walk.js';
+
 import { isFunction } from '@zokugun/is-it-type';
 import { err, ok, type Result } from '@zokugun/xtry';
+import path from 'node:path';
+
 import { lstat, stat, readdir } from '../fs/sync.js';
 import { pico } from '../globber/index.js';
 import { FsError } from '../types/fs-error.js';
-import { type Globber, type WalkItem, type WalkOptions } from '../types/walk.js';
 import { toPathString } from '../utils/to-path-string.js';
 
 function * emptyGenerator(): Generator<Result<string | WalkItem, NodeJS.ErrnoException>> {
 	// no yield
 }
 
-export function walk(dir: PathLike, options: WalkOptions<boolean> & { asPaths: true; collect: true }): Result<string[], NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options: WalkOptions<boolean> & { collect: true }): Result<WalkItem[], NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options: WalkOptions<boolean> & { asPaths: true }): Result<Generator<Result<string, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options?: WalkOptions<boolean>): Result<Generator<Result<WalkItem, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
-export function walk(dir: PathLike, options: WalkOptions<boolean> = {}): Result<Generator<Result<WalkItem | string, NodeJS.ErrnoException>> | string[] | WalkItem[], NodeJS.ErrnoException | FsError> {
+export function walk(dir: PathLike, options: WalkOptionsSync & { asPaths: true; collect: true }): Result<string[], NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options: WalkOptionsSync & { collect: true }): Result<WalkItem[], NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options: WalkOptionsSync & { asPaths: true }): Result<Generator<Result<string, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options?: WalkOptionsSync): Result<Generator<Result<WalkItem, NodeJS.ErrnoException>>, NodeJS.ErrnoException | FsError>;
+export function walk(dir: PathLike, options: WalkOptionsSync = {}): Result<Generator<Result<WalkItem | string, NodeJS.ErrnoException>> | string[] | WalkItem[], NodeJS.ErrnoException | FsError> {
 	if(options.maxDepth === -1) {
 		options.maxDepth = Number.POSITIVE_INFINITY;
 	}
@@ -84,7 +86,7 @@ export function walk(dir: PathLike, options: WalkOptions<boolean> = {}): Result<
 	const rootItem = toItem(absolute ? basePath : '', rootStats.value);
 	let index = 0;
 
-	const isAllowed: (item: WalkItem, index: number) => boolean
+	const isAllowed: WalkFilterSync
 		= matcher
 			? (filter ? ((item, index) => matcher(item.path) && filter(item, index)) : (({ path }) => matcher(path)))
 			: (filter ?? (() => true));
