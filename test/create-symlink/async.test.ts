@@ -249,3 +249,40 @@ describe('ensureSymlink() with relative path called twice', () => {
 	  expect(content).to.equal('content');
     });
 });
+
+describe('ensureSymlink() when dest is an existing broken symlink', () => {
+	it('should fail with EEXIST (not ENOENT) when dest is a broken symlink', async () => {
+		const srcpath = path.join(TEST_DIR, 'src-eexist.txt');
+		const dstpath = path.join(TEST_DIR, 'broken-link-eexist');
+		fs.writeFileSync(srcpath, 'src\n')
+		fs.symlinkSync(path.join(TEST_DIR, 'missing-broken-symlink.txt'), dstpath);
+		expect(fs.lstatSync(dstpath).isSymbolicLink()).toBe(true);
+
+		const result = await fse.ensureSymlinkAsync(srcpath, dstpath);
+		expect(result.fails).toBe(true);
+		expect(result.error).toMatchObject({ code: 'EEXIST' });
+	});
+});
+
+describe('ensureSymlink() when statting the existing dest fails for a non-ENOENT reason', () => {
+    it('should rethrow the error instead of swallowing it', async () => {
+		const srcpath = path.join(TEST_DIR, 'src-eacces.txt');
+		const dstpath = path.join(TEST_DIR, 'dst', 'symlink-eacces');
+		fs.writeFileSync(srcpath, 'src\n');
+		fs.mkdirSync(path.join(TEST_DIR, 'dst'));
+		fs.symlinkSync(path.join(TEST_DIR, 'missing-eacces.txt'), dstpath);
+		expect(fs.lstatSync(dstpath).isSymbolicLink()).toBe(true);
+
+		try {
+			fs.chmodSync(path.join(TEST_DIR, 'dst'), 0o000);
+
+			const result = await fse.ensureSymlinkAsync(srcpath, dstpath);
+
+			expect(result.fails).toBe(true);
+			expect(result.error).toMatchObject({ code: 'EACCES' });
+		}
+		finally {
+			fs.chmodSync(path.join(TEST_DIR, 'dst'), 0o700)
+		}
+    });
+});

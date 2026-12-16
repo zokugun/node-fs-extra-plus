@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 
 - the async `walk` function supports async `filter` option
 
+### Fixed
+
+- **createSymlink**: resolve relative source when symlink exists
+- **createSymlink**: return `EEXIST` when symlink is broken
+
 ### Added
 
 - add `glob` option in `copy` function

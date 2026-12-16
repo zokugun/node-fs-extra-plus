@@ -16,16 +16,19 @@ export async function createSymlink(source: string, target: string, type?: fs.sy
 	const stats = await lstat(target);
 	if(!stats.fails && stats.value.isSymbolicLink()) {
 		const sourceStats = await stat(relative.value.toCwd);
+
 		if(sourceStats.fails) {
 			return sourceStats;
 		}
 
-		const tgtStats = await stat(target);
-		if(tgtStats.fails) {
-			return tgtStats;
-		}
+		const targetStats = await stat(target);
 
-		if(areIdentical(sourceStats.value, tgtStats.value)) {
+		if(targetStats.fails) {
+			if(targetStats.error.code !== 'ENOENT') {
+				return targetStats;
+			}
+		}
+		else if(areIdentical(sourceStats.value, targetStats.value)) {
 			return OK;
 		}
 	}
