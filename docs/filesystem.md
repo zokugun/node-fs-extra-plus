@@ -1037,10 +1037,10 @@ type WalkFilter = (item: WalkItem, index: number) => boolean | Promise<boolean>;
 
 A filesystem entry yielded by `walk` when object output is requested.
 
-| Property | Type     | Default | Description                  |
-| -------- | -------- | ------- | ---------------------------- |
-| `path`   | `string` | n/a     | Path for the yielded entry.  |
-| `stats`  | `Stats`  | n/a     | Node.js stats for the entry. |
+| Property | Type          | Default | Description                         |
+| -------- | ------------- | ------- | ----------------------------------- |
+| `path`   | `string`      | n/a     | Path for the yielded entry.         |
+| `stats`  | `BigIntStats` | n/a     | Node.js bigint stats for the entry. |
 
 #### <a id="WalkOptions"></a>WalkOptions
 

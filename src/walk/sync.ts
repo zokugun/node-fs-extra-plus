@@ -1,4 +1,4 @@
-import type { PathLike, Stats } from 'node:fs';
+import type { BigIntStats, PathLike } from 'node:fs';
 import type { Globber, WalkFilterSync, WalkItem, WalkOptionsSync } from '../types/walk.js';
 
 import { isFunction } from '@zokugun/is-it-type';
@@ -50,7 +50,8 @@ export function walk(dir: PathLike, options: WalkOptionsSync = {}): Result<Gener
 	const basePath = path.resolve(rootPath);
 	const statFn = preserveSymlinks ? lstat : stat;
 
-	const rootStats = statFn(basePath);
+	const rootStats = statFn(basePath, { bigint: true });
+
 	if(rootStats.fails) {
 		if(emptyIfDirMissing) {
 			if(collect) {
@@ -91,12 +92,12 @@ export function walk(dir: PathLike, options: WalkOptionsSync = {}): Result<Gener
 			? (filter ? ((item, index) => matcher(item.path) && filter(item, index)) : (({ path }) => matcher(path)))
 			: (filter ?? (() => true));
 
-	const shouldInclude: (stats: Stats) => boolean
+	const shouldInclude: (stats: BigIntStats) => boolean
 		= onlyDirectories
 			? (onlyFiles ? (() => false) : ((stats) => stats.isDirectory()))
 			: (onlyFiles ? ((stats) => stats.isFile()) : (() => true));
 
-	function toItem(currentPath: string, stats: Stats): WalkItem {
+	function toItem(currentPath: string, stats: BigIntStats): WalkItem {
 		const yieldPath = absolute ? currentPath : path.relative(basePath, currentPath);
 
 		return {
@@ -136,7 +137,7 @@ export function walk(dir: PathLike, options: WalkOptionsSync = {}): Result<Gener
 
 		for(const entry of entries) {
 			const entryPath = path.join(currentPath, entry);
-			const entryStats = statFn(entryPath);
+			const entryStats = statFn(entryPath, { bigint: true });
 
 			if(entryStats.fails) {
 				yield entryStats;

@@ -1,4 +1,4 @@
-import type { BigIntStats, Stats } from 'node:fs';
+import type { BigIntStats } from 'node:fs';
 import type { FsVoidResult } from '../types/fs-void-result.js';
 
 import { isFunction } from '@zokugun/is-it-type';
@@ -84,7 +84,7 @@ export function copy(source: string, destination: string, options: CopyOptionsSy
 function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterSync, options: Options): FsVoidResult { // {{{
 	const statFn = options.preserveSymlinks ? fs.lstat : fs.stat;
 
-	const sourceStats = statFn(source);
+	const sourceStats = statFn(source, { bigint: true });
 	if(sourceStats.fails) {
 		return sourceStats;
 	}
@@ -108,7 +108,7 @@ function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: str
 	return err(new FsError(`Unknown file: ${source}`));
 } // }}}
 
-function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterSync, options: Options): FsVoidResult { // {{{
+function onDir(sourceStat: BigIntStats, destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterSync, options: Options): FsVoidResult { // {{{
 	if(destinationStat) {
 		return copyDir(source, destination, isAllowed, options);
 	}
@@ -123,7 +123,7 @@ function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: s
 		return cpResult;
 	}
 
-	const sdmResult = fs.chmod(destination, sourceStat.mode);
+	const sdmResult = fs.chmod(destination, Number(sourceStat.mode));
 	if(sdmResult.fails) {
 		return sdmResult;
 	}
@@ -179,7 +179,7 @@ function copyDir(source: string, destination: string, isAllowed: CopyFilterSync,
 	return close(OK);
 } // }}}
 
-function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: Options): FsVoidResult { // {{{
+function onFile(sourceStat: BigIntStats, destinationStat: BigIntStats | null, source: string, destination: string, options: Options): FsVoidResult { // {{{
 	if(!destinationStat) {
 		return copyFile(sourceStat, source, destination, options);
 	}
@@ -200,7 +200,7 @@ function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: 
 	return OK;
 } // }}}
 
-function copyFile(sourceStat: Stats, source: string, destination: string, options: Options): FsVoidResult { // {{{
+function copyFile(sourceStat: BigIntStats, source: string, destination: string, options: Options): FsVoidResult { // {{{
 	const cpResult = fs.copyFile(source, destination);
 	if(cpResult.fails) {
 		return cpResult;
@@ -210,8 +210,8 @@ function copyFile(sourceStat: Stats, source: string, destination: string, option
 		// Make sure the file is writable before setting the timestamp
 		// otherwise open fails with EPERM when invoked with 'r+'
 		// (through utimes call)
-		if(fileIsNotWritable(sourceStat.mode)) {
-			const result = makeFileWritable(destination, sourceStat.mode);
+		if(fileIsNotWritable(Number(sourceStat.mode))) {
+			const result = makeFileWritable(destination, Number(sourceStat.mode));
 			if(result.fails) {
 				return result;
 			}
@@ -235,7 +235,7 @@ function copyFile(sourceStat: Stats, source: string, destination: string, option
 		}
 	}
 
-	return fs.chmod(destination, sourceStat.mode);
+	return fs.chmod(destination, Number(sourceStat.mode));
 } // }}}
 
 function fileIsNotWritable(sourceMode: number): boolean { // {{{

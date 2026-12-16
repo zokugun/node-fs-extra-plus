@@ -1,5 +1,5 @@
 import type{ Result } from '@zokugun/xtry';
-import type { PathLike, Stats } from 'node:fs';
+import type { BigIntStats, PathLike } from 'node:fs';
 import type { WalkFilterAsync, WalkItem, WalkOptionsAsync } from '../types/walk.js';
 
 import { isFunction } from '@zokugun/is-it-type';
@@ -51,7 +51,8 @@ export async function walk(dir: PathLike, options: WalkOptionsAsync = {}): Promi
 	const basePath = path.resolve(rootPath);
 	const statFn = preserveSymlinks ? lstat : stat;
 
-	const rootStats = await statFn(basePath);
+	const rootStats = await statFn(basePath, { bigint: true });
+
 	if(rootStats.fails) {
 		if(emptyIfDirMissing) {
 			if(collect) {
@@ -92,12 +93,12 @@ export async function walk(dir: PathLike, options: WalkOptionsAsync = {}): Promi
 			? (filter ? (async (item, index) => matcher(item.path) && await filter(item, index)) : (async ({ path }) => matcher(path)))
 			: (filter ? (async (item, index) => await filter(item, index)) : (async () => true));
 
-	const shouldInclude: (stats: Stats) => boolean
+	const shouldInclude: (stats: BigIntStats) => boolean
 		= onlyDirectories
 			? (onlyFiles ? (() => false) : ((stats) => stats.isDirectory()))
 			: (onlyFiles ? ((stats) => stats.isFile()) : (() => true));
 
-	function toItem(currentPath: string, stats: Stats): WalkItem {
+	function toItem(currentPath: string, stats: BigIntStats): WalkItem {
 		const yieldPath = absolute ? currentPath : path.relative(basePath, currentPath);
 
 		return {
@@ -137,7 +138,7 @@ export async function walk(dir: PathLike, options: WalkOptionsAsync = {}): Promi
 
 		for(const entry of entries) {
 			const entryPath = path.join(currentPath, entry);
-			const entryStats = await statFn(entryPath);
+			const entryStats = await statFn(entryPath, { bigint: true });
 
 			if(entryStats.fails) {
 				yield entryStats;

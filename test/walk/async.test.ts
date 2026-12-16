@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import fse, { type WalkItem, type WalkOptions } from '../../src/index.js';
+import fse, { type WalkOptionsAsync, type WalkItem } from '../../src/index.js';
 
 function absolute(pathname: string): string {
 	return path.join(TEST_DIR, pathname);
@@ -46,13 +46,13 @@ it('should return an error if the source is not a dir', async () => {
 
 it('should return all items of a dir containing path and stats object', async () => {
 	const paths = [
-		{ path: DIR_NAMES[0], stats: fs.statSync(DIR_PATHS[0]) },
-		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0]) },
-		{ path: DIR_NAMES[1], stats: fs.statSync(DIR_PATHS[1]) },
-		{ path: DIR_NAMES[2], stats: fs.statSync(DIR_PATHS[2]) },
-		{ path: DIR_NAMES[3], stats: fs.statSync(DIR_PATHS[3]) },
-		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1]) },
-		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2]) },
+		{ path: DIR_NAMES[0], stats: fs.statSync(DIR_PATHS[0], { bigint: true }) },
+		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0], { bigint: true }) },
+		{ path: DIR_NAMES[1], stats: fs.statSync(DIR_PATHS[1], { bigint: true }) },
+		{ path: DIR_NAMES[2], stats: fs.statSync(DIR_PATHS[2], { bigint: true }) },
+		{ path: DIR_NAMES[3], stats: fs.statSync(DIR_PATHS[3], { bigint: true }) },
+		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1], { bigint: true }) },
+		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2], { bigint: true }) },
 	];
 
 	const result = await fse.walkAsync(TEST_DIR);
@@ -73,9 +73,9 @@ it('should return all items of a dir containing path and stats object', async ()
 
 it('should return only files if opts.onlyFiles is true', async () => {
 	const filesOnly = [
-		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0]) },
-		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1]) },
-		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2]) },
+		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0], { bigint: true }) },
+		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1], { bigint: true }) },
+		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2], { bigint: true }) },
 	];
 
 	const result = await fse.walkAsync(TEST_DIR, { onlyFiles: true });
@@ -96,10 +96,10 @@ it('should return only files if opts.onlyFiles is true', async () => {
 
 it('should return only dirs if opts.onlyDirectories is true', async () => {
 	const directoriesOnly = [
-		{ path: DIR_NAMES[0], stats: fs.statSync(DIR_PATHS[0]) },
-		{ path: DIR_NAMES[1], stats: fs.statSync(DIR_PATHS[1]) },
-		{ path: DIR_NAMES[2], stats: fs.statSync(DIR_PATHS[2]) },
-		{ path: DIR_NAMES[3], stats: fs.statSync(DIR_PATHS[3]) },
+		{ path: DIR_NAMES[0], stats: fs.statSync(DIR_PATHS[0], { bigint: true }) },
+		{ path: DIR_NAMES[1], stats: fs.statSync(DIR_PATHS[1], { bigint: true }) },
+		{ path: DIR_NAMES[2], stats: fs.statSync(DIR_PATHS[2], { bigint: true }) },
+		{ path: DIR_NAMES[3], stats: fs.statSync(DIR_PATHS[3], { bigint: true }) },
 	];
 
 	const result = await fse.walkAsync(TEST_DIR, { onlyDirectories: true });
@@ -120,13 +120,13 @@ it('should return only dirs if opts.onlyDirectories is true', async () => {
 
 it('should honor opts.absolute is true', async () => {
 	const paths = [
-		{ path: DIR_PATHS[0], stats: fs.statSync(DIR_PATHS[0]) },
-		{ path: FILE_PATHS[0], stats: fs.statSync(FILE_PATHS[0]) },
-		{ path: DIR_PATHS[1], stats: fs.statSync(DIR_PATHS[1]) },
-		{ path: DIR_PATHS[2], stats: fs.statSync(DIR_PATHS[2]) },
-		{ path: DIR_PATHS[3], stats: fs.statSync(DIR_PATHS[3]) },
-		{ path: FILE_PATHS[1], stats: fs.statSync(FILE_PATHS[1]) },
-		{ path: FILE_PATHS[2], stats: fs.statSync(FILE_PATHS[2]) },
+		{ path: DIR_PATHS[0], stats: fs.statSync(DIR_PATHS[0], { bigint: true }) },
+		{ path: FILE_PATHS[0], stats: fs.statSync(FILE_PATHS[0], { bigint: true }) },
+		{ path: DIR_PATHS[1], stats: fs.statSync(DIR_PATHS[1], { bigint: true }) },
+		{ path: DIR_PATHS[2], stats: fs.statSync(DIR_PATHS[2], { bigint: true }) },
+		{ path: DIR_PATHS[3], stats: fs.statSync(DIR_PATHS[3], { bigint: true }) },
+		{ path: FILE_PATHS[1], stats: fs.statSync(FILE_PATHS[1], { bigint: true }) },
+		{ path: FILE_PATHS[2], stats: fs.statSync(FILE_PATHS[2], { bigint: true }) },
 	];
 
 	const result = await fse.walkAsync(TEST_DIR, { absolute: true });
@@ -147,13 +147,13 @@ it('should honor opts.absolute is true', async () => {
 
 it('should honor opts.markDirectories is true', async () => {
 	const paths = [
-		{ path: `${DIR_NAMES[0]}${path.sep}`, stats: fs.statSync(DIR_PATHS[0]) },
-		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0]) },
-		{ path: `${DIR_NAMES[1]}${path.sep}`, stats: fs.statSync(DIR_PATHS[1]) },
-		{ path: `${DIR_NAMES[2]}${path.sep}`, stats: fs.statSync(DIR_PATHS[2]) },
-		{ path: `${DIR_NAMES[3]}${path.sep}`, stats: fs.statSync(DIR_PATHS[3]) },
-		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1]) },
-		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2]) },
+		{ path: `${DIR_NAMES[0]}${path.sep}`, stats: fs.statSync(DIR_PATHS[0], { bigint: true }) },
+		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0], { bigint: true }) },
+		{ path: `${DIR_NAMES[1]}${path.sep}`, stats: fs.statSync(DIR_PATHS[1], { bigint: true }) },
+		{ path: `${DIR_NAMES[2]}${path.sep}`, stats: fs.statSync(DIR_PATHS[2], { bigint: true }) },
+		{ path: `${DIR_NAMES[3]}${path.sep}`, stats: fs.statSync(DIR_PATHS[3], { bigint: true }) },
+		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1], { bigint: true }) },
+		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2], { bigint: true }) },
 	];
 
 	const result = await fse.walkAsync(TEST_DIR, { markDirectories: true });
@@ -174,9 +174,9 @@ it('should honor opts.markDirectories is true', async () => {
 
 it('should honor opts.onlyFiles is true and with sorter', async () => {
 	const filesOnly = [
-		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2]) },
-		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1]) },
-		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0]) },
+		{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2], { bigint: true }) },
+		{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1], { bigint: true }) },
+		{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0], { bigint: true }) },
 	];
 
 	const result = await fse.walkAsync(TEST_DIR, { onlyFiles: true, sorter: (a, b) => b.localeCompare(a) });
@@ -202,7 +202,7 @@ describe('when opts.filter is true', () => {
 		fse.ensureFileSync(f1);
 		fse.ensureFileSync(f2);
 
-		const paths = [{ path: 'foo.js', stats: fs.statSync(f1) }];
+		const paths = [{ path: 'foo.js', stats: fs.statSync(f1, { bigint: true }) }];
 		const filter = (item: WalkItem) => path.basename(item.path).includes('foo');
 
 		const result = await fse.walkAsync(TEST_DIR, { filter });
@@ -228,8 +228,8 @@ describe('when opts.filter is true', () => {
 		fse.outputFileSync(f2, 'test file 2 contents');
 
 		const paths = [
-			{ path: 'bar.js', stats: fs.statSync(f1) },
-			{ path: 'foo.js', stats: fs.statSync(f2) },
+			{ path: 'bar.js', stats: fs.statSync(f1, { bigint: true }) },
+			{ path: 'foo.js', stats: fs.statSync(f2, { bigint: true }) },
 		];
 
 		const filter = (item: WalkItem) => item.stats.isFile() && item.stats.size > 0;
@@ -256,7 +256,7 @@ describe('when opts.filter is true', () => {
 		fse.outputFileSync(f1, 'test file 1 contents');
 		fse.outputFileSync(f2, 'test file 2 contents');
 
-		const paths = [{ path: 'foo.js', stats: fs.statSync(f1) }];
+		const paths = [{ path: 'foo.js', stats: fs.statSync(f1, { bigint: true }) }];
 		const filter = (item: WalkItem) => path.basename(item.path).includes('foo') && item.stats.isFile() && item.stats.size > 0;
 
 		const result = await fse.walkAsync(TEST_DIR, { filter });
@@ -305,8 +305,8 @@ describe('when opts.filter is true', () => {
 		fse.outputFileSync(f2, 'test file 2 contents');
 
 		const paths = [
-			{ path: 'bar.js', stats: fs.statSync(f1) },
-			{ path: 'foo.js', stats: fs.statSync(f2) },
+			{ path: 'bar.js', stats: fs.statSync(f1, { bigint: true }) },
+			{ path: 'foo.js', stats: fs.statSync(f2, { bigint: true }) },
 		];
 		const filter = (item: WalkItem) => item.stats.isFile() && item.stats.size > 0;
 
@@ -335,8 +335,8 @@ describe('when opts.filter is true', () => {
 		fse.ensureDirSync(d2);
 
 		const paths = [
-			{ path: 'foo', stats: fs.statSync(d1) },
-			{ path: 'foobar', stats: fs.statSync(d2) },
+			{ path: 'foo', stats: fs.statSync(d1, { bigint: true }) },
+			{ path: 'foobar', stats: fs.statSync(d2, { bigint: true }) },
 		];
 
 		const filter = (item: WalkItem) => item.path.includes('foo');
@@ -365,7 +365,7 @@ describe('when opts.filter is async', () => {
 		fse.ensureFileSync(f1);
 		fse.ensureFileSync(f2);
 
-		const paths = [{ path: 'foo.js', stats: fs.statSync(f1) }];
+		const paths = [{ path: 'foo.js', stats: fs.statSync(f1, { bigint: true }) }];
 		const filter = async (item: WalkItem) => path.basename(item.path).includes('foo');
 
 		const result = await fse.walkAsync(TEST_DIR, { filter });
@@ -386,7 +386,7 @@ describe('when opts.filter is async', () => {
 });
 
 describe('depth limit', () => {
-	async function testMaxDepth(maxDepth: number, expected: string[], options: WalkOptions = {}) {
+	async function testMaxDepth(maxDepth: number, expected: string[], options: WalkOptionsAsync = {}) {
 		for(const file of [path.join('a', 'b', 'c', 'd.txt'), path.join('a', 'e.jpg'), path.join('h', 'i', 'j', 'k.txt'), path.join('h', 'i', 'l.txt'), path.join('h', 'i', 'm.jpg'), 't.txt']) {
 			fse.outputFileSync(path.join(TEST_DIR, file), path.basename(file, path.extname(file)));
 		}
@@ -456,7 +456,7 @@ describe('depth limit', () => {
 });
 
 describe('traverse all', () => {
-	async function testTraverseAll(options: WalkOptions, expected) {
+	async function testTraverseAll(options: WalkOptionsAsync, expected) {
 		for(const file of [path.join('a', 'b', 'c', 'd.txt'), path.join('a', 'e.jpg'), path.join('h', 'i', 'j', 'k.txt'), path.join('h', 'i', 'l.txt'), path.join('h', 'i', 'm.jpg'), 't.txt']) {
 			fse.outputFileSync(path.join(TEST_DIR, file), path.basename(file, path.extname(file)));
 		}
@@ -540,13 +540,13 @@ describe('symlinks', () => {
 describe('collect', () => {
 	it('should return all items of a dir containing path and stats object', async () => {
 		const paths = [
-			{ path: DIR_NAMES[0], stats: fs.statSync(DIR_PATHS[0]) },
-			{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0]) },
-			{ path: DIR_NAMES[1], stats: fs.statSync(DIR_PATHS[1]) },
-			{ path: DIR_NAMES[2], stats: fs.statSync(DIR_PATHS[2]) },
-			{ path: DIR_NAMES[3], stats: fs.statSync(DIR_PATHS[3]) },
-			{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1]) },
-			{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2]) },
+			{ path: DIR_NAMES[0], stats: fs.statSync(DIR_PATHS[0], { bigint: true }) },
+			{ path: FILE_NAMES[0], stats: fs.statSync(FILE_PATHS[0], { bigint: true }) },
+			{ path: DIR_NAMES[1], stats: fs.statSync(DIR_PATHS[1], { bigint: true }) },
+			{ path: DIR_NAMES[2], stats: fs.statSync(DIR_PATHS[2], { bigint: true }) },
+			{ path: DIR_NAMES[3], stats: fs.statSync(DIR_PATHS[3], { bigint: true }) },
+			{ path: FILE_NAMES[1], stats: fs.statSync(FILE_PATHS[1], { bigint: true }) },
+			{ path: FILE_NAMES[2], stats: fs.statSync(FILE_PATHS[2], { bigint: true }) },
 		];
 
 		const result = await fse.walkAsync(TEST_DIR, { collect: true });

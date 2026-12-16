@@ -1,4 +1,4 @@
-import type { BigIntStats, Stats } from 'node:fs';
+import type { BigIntStats } from 'node:fs';
 import type { CopyOptionsAsync, CopyFilterAsync } from '../types/copy.js';
 import type { FsVoidResult } from '../types/fs-void-result.js';
 
@@ -84,7 +84,7 @@ export async function copy(source: string, destination: string, options: CopyOpt
 async function getStatsAndPerformCopy(destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterAsync, options: Options): Promise<FsVoidResult> { // {{{
 	const statFn = options.preserveSymlinks ? fs.lstat : fs.stat;
 
-	const sourceStats = await statFn(source);
+	const sourceStats = await statFn(source, { bigint: true });
 	if(sourceStats.fails) {
 		return sourceStats;
 	}
@@ -108,7 +108,7 @@ async function getStatsAndPerformCopy(destinationStat: BigIntStats | null, sourc
 	return err(new FsError(`Unknown file: ${source}`));
 } // }}}
 
-async function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterAsync, options: Options): Promise<FsVoidResult> { // {{{
+async function onDir(sourceStat: BigIntStats, destinationStat: BigIntStats | null, source: string, destination: string, isAllowed: CopyFilterAsync, options: Options): Promise<FsVoidResult> { // {{{
 	if(destinationStat) {
 		return copyDir(source, destination, isAllowed, options);
 	}
@@ -123,7 +123,7 @@ async function onDir(sourceStat: Stats, destinationStat: BigIntStats | null, sou
 		return cpResult;
 	}
 
-	const sdmResult = await fs.chmod(destination, sourceStat.mode);
+	const sdmResult = await fs.chmod(destination, Number(sourceStat.mode));
 	if(sdmResult.fails) {
 		return sdmResult;
 	}
@@ -180,7 +180,7 @@ async function copyDir(source: string, destination: string, isAllowed: CopyFilte
 	return close(OK);
 } // }}}
 
-async function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, source: string, destination: string, options: Options): Promise<FsVoidResult> { // {{{
+async function onFile(sourceStat: BigIntStats, destinationStat: BigIntStats | null, source: string, destination: string, options: Options): Promise<FsVoidResult> { // {{{
 	if(!destinationStat) {
 		return copyFile(sourceStat, source, destination, options);
 	}
@@ -201,7 +201,7 @@ async function onFile(sourceStat: Stats, destinationStat: BigIntStats | null, so
 	return OK;
 } // }}}
 
-async function copyFile(sourceStat: Stats, source: string, destination: string, options: Options): Promise<FsVoidResult> { // {{{
+async function copyFile(sourceStat: BigIntStats, source: string, destination: string, options: Options): Promise<FsVoidResult> { // {{{
 	const cpResult = await fs.copyFile(source, destination);
 	if(cpResult.fails) {
 		return cpResult;
@@ -211,8 +211,8 @@ async function copyFile(sourceStat: Stats, source: string, destination: string, 
 		// Make sure the file is writable before setting the timestamp
 		// otherwise open fails with EPERM when invoked with 'r+'
 		// (through utimes call)
-		if(fileIsNotWritable(sourceStat.mode)) {
-			const result = await makeFileWritable(destination, sourceStat.mode);
+		if(fileIsNotWritable(Number(sourceStat.mode))) {
+			const result = await makeFileWritable(destination, Number(sourceStat.mode));
 			if(result.fails) {
 				return result;
 			}
@@ -236,7 +236,7 @@ async function copyFile(sourceStat: Stats, source: string, destination: string, 
 		}
 	}
 
-	return fs.chmod(destination, sourceStat.mode);
+	return fs.chmod(destination, Number(sourceStat.mode));
 } // }}}
 
 function fileIsNotWritable(sourceMode: number): boolean { // {{{

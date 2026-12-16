@@ -1,4 +1,4 @@
-import type { Stats } from 'node:fs';
+import type { BigIntStats } from 'node:fs';
 import type { MaybePromise } from './types.js';
 
 export type Globber = (path: string) => boolean;
@@ -9,7 +9,7 @@ export type WalkFilterSync = WalkFilter<boolean>;
 
 export type WalkItem = {
 	path: string;
-	stats: Stats;
+	stats: BigIntStats;
 };
 
 export type WalkOptions<T extends boolean | Promise<boolean>> = {
