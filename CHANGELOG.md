@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 - **createSymlink**: resolve relative source when symlink exists
 - **createSymlink**: return `EEXIST` when symlink is broken
 - **emptyDir**: only create the directory after `ENOENT`
+- **move**: compare source and destination paths after Unicode normalization
 
 ### Added
 

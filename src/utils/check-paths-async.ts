@@ -1,11 +1,14 @@
-import { type BigIntStats } from 'node:fs';
-import path from 'node:path';
+import type { BigIntStats } from 'node:fs';
+import type { FsResult } from '../types/fs-result.js';
+
 import { err, ok } from '@zokugun/xtry/async';
-import { stat, lstat } from '../fs/async.js';
-import { FsError } from '../types/fs-error.js';
-import { type FsResult } from '../types/fs-result.js';
+import path from 'node:path';
+
 import { areIdentical } from './are-identical.js';
+import { FsError } from '../types/fs-error.js';
+import { isNormalizedMatch } from './isNormalizedMatch.js';
 import { isSourceSubdir } from './is-source-subdir.js';
+import { stat, lstat } from '../fs/async.js';
 
 export async function checkPathsAsync(source: string, srcStat: BigIntStats | null, destination: string, destStat: BigIntStats | null, funcName: 'copy' | 'move', options: { preserveSymlinks?: boolean }): Promise<FsResult<{ srcStat: BigIntStats; destStat: BigIntStats | null; isChangingCase?: boolean }>> {
 	if(!srcStat) {
@@ -22,7 +25,7 @@ export async function checkPathsAsync(source: string, srcStat: BigIntStats | nul
 			const sourceBaseName = path.basename(source);
 			const destinationBaseName = path.basename(destination);
 
-			if(funcName === 'move' && sourceBaseName !== destinationBaseName && sourceBaseName.toLowerCase() === destinationBaseName.toLowerCase()) {
+			if(funcName === 'move' && sourceBaseName !== destinationBaseName && isNormalizedMatch(sourceBaseName, destinationBaseName)) {
 				return ok({ srcStat, destStat, isChangingCase: true });
 			}
 
