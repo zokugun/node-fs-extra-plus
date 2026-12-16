@@ -8,7 +8,11 @@ export function emptyDir(dir: string): ReturnType<typeof mkdirs> {
 	const items = readdir(dir);
 
 	if(items.fails) {
-		return mkdirs(dir);
+		if(items.error.code === 'ENOENT') {
+			return mkdirs(dir);
+		}
+
+		return items;
 	}
 
 	for(const item of items.value) {

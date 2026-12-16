@@ -54,3 +54,18 @@ describe('> when directory does not exist', () => {
 		expect(fs.readdirSync(TEST_DIR).length).to.be.equals(0);
 	});
 });
+
+it(`should throw the original readdir error`, () => {
+	try {
+		fs.mkdirSync(path.join(TEST_DIR, 'dst'));
+		fs.chmodSync(path.join(TEST_DIR, 'dst'), 0o000);
+
+		const result = fse.emptyDirSync(path.join(TEST_DIR, 'dst'));
+
+		expect(result.fails).to.be.true;
+		expect(result.error).toMatchObject({ code: 'EACCES' });
+	}
+	finally {
+		fs.chmodSync(path.join(TEST_DIR, 'dst'), 0o700)
+	}
+});
