@@ -17,7 +17,7 @@ export function checkParentPathsSync(source: string, sourceStat: BigIntStats, de
 	const destinationStats = stat(destinationParent, { bigint: true });
 	if(destinationStats.fails) {
 		if(destinationStats.error.code === 'ENOENT') {
-			return OK;
+			return checkParentPathsSync(source, sourceStat, destinationParent, funcName);
 		}
 		else {
 			return destinationStats;

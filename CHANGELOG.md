@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 
 ### Fixed
 
+- **copy**/**move**: prevent recursion when a destination ancestor symlinks to the source
 - **createSymlink**: resolve relative source when symlink exists
 - **createSymlink**: return `EEXIST` when symlink is broken
 

@@ -17,7 +17,7 @@ export async function checkParentPathsAsync(source: string, sourceStat: BigIntSt
 	const destinationStats = await stat(destinationParent, { bigint: true });
 	if(destinationStats.fails) {
 		if(destinationStats.error.code === 'ENOENT') {
-			return OK;
+			return checkParentPathsAsync(source, sourceStat, destinationParent, funcName);
 		}
 		else {
 			return destinationStats;

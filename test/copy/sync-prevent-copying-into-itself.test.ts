@@ -200,6 +200,29 @@ describe('> when source is a directory', () => {
 			expect(link).to.equals(source);
 		});
 
+		it('should error when dest is a subdirectory of src and the dest parent does not exist yet', () => {
+			const destinationLink = path.join(TEST_DIR, 'dest-symlink');
+			fs.symlinkSync(source, destinationLink, 'dir');
+
+			const srclenBefore = klawSync(source).length;
+			expect(srclenBefore).toBeGreaterThan(2);
+
+			// The immediate dest parent ('sub') does not exist yet, but a deeper
+			// ancestor ('dest-symlink') is a symlink into src.
+			const destination = path.join(destinationLink, 'sub', 'dest');
+			expect(fs.existsSync(path.dirname(destination))).to.be.false;
+
+			const result = fse.copySync(source, destination);
+			expect(result.fails).to.be.true;
+			expect(result.error!.message).to.equals(`Cannot copy '${source}' to a subdirectory of itself, '${path.join(destinationLink, 'sub')}'.`);
+
+			const srclenAfter = klawSync(source).length;
+			expect(srclenAfter).to.equals(srclenBefore, 'src length should not change');
+
+			const link = fs.readlinkSync(destinationLink);
+			expect(link).to.equals(source);
+		});
+
 		it('should copy the directory successfully when src is a subdir of resolved dest path and preserveSymlinks=false', () => {
 			const sourceInDestination = path.join(TEST_DIR, 'dest', 'some', 'nested', 'src');
 			const destinationLink = path.join(TEST_DIR, 'dest-symlink');
