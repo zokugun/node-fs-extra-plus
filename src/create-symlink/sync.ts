@@ -8,9 +8,14 @@ import { type FsResult } from '../types/fs-result.js';
 import { areIdentical } from '../utils/are-identical.js';
 
 export function createSymlink(source: string, target: string, type?: fs.symlink.Type | null): Result<void, NodeJS.ErrnoException | Error> {
+	const relative = symlinkPaths(source, target);
+	if(relative.fails) {
+		return relative;
+	}
+
 	const stats = lstat(target);
 	if(!stats.fails && stats.value.isSymbolicLink()) {
-		const sourceStats = stat(source);
+		const sourceStats = stat(relative.value.toCwd);
 		if(sourceStats.fails) {
 			return sourceStats;
 		}
@@ -23,11 +28,6 @@ export function createSymlink(source: string, target: string, type?: fs.symlink.
 		if(areIdentical(sourceStats.value, tgtStats.value)) {
 			return OK;
 		}
-	}
-
-	const relative = symlinkPaths(source, target);
-	if(relative.fails) {
-		return relative;
 	}
 
 	source = relative.value.toDst;

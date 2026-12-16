@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { symlinkPaths } from '../../src/create-symlink/sync.js';
 import fse from '../../src/index.js';
 
@@ -225,3 +225,27 @@ function dirError(args: [string, string]) { // {{{
 		expect(dstdirExistsAfter).to.equals(dstdirExistsBefore);
 	});
 } // }}}
+
+describe('ensureSymlink() with relative path called twice', () => {
+    it('should succeed when calling ensureSymlink twice with a relative path', async () => {
+      const targetDir = path.join(TEST_DIR, 'target-twice');
+      const linkDir = path.join(TEST_DIR, 'link-twice');
+      const linkPath = path.join(linkDir, 'link');
+      const relativeTarget = path.relative(linkDir, targetDir);
+
+      fse.ensureDirSync(targetDir);
+      fs.writeFileSync(path.join(targetDir, 'file.txt'), 'content');
+	  expect(fse.isExistingSync(linkPath)).toBe(false);
+
+      const result1 = fse.ensureSymlinkSync(relativeTarget, linkPath, 'dir');
+	  expect(result1.fails).toBe(false);
+      expect(fs.lstatSync(linkPath).isSymbolicLink()).toBe(true);
+
+      const result2 = fse.ensureSymlinkSync(relativeTarget, linkPath, 'dir');
+	  expect(result2.fails).toBe(false);
+	  expect(fs.lstatSync(linkPath).isSymbolicLink()).toBe(true);
+
+      const content = fs.readFileSync(path.join(linkPath, 'file.txt'), 'utf8');
+	  expect(content).to.equal('content');
+    });
+});
