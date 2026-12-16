@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fse from '../../src/index.js';
 
-const TEST_DIR = path.join(os.tmpdir(), 'fs-extra', 'move-unicode-normalization-paths');
+const TEST_DIR = path.join(os.tmpdir(), 'test-fs-extra', 'move-sync-unicode-normalization-paths');
 
 // 'é' as one precomposed codepoint (NFC) vs 'e' + combining acute accent (NFD).
 // Visually identical, different byte representation.

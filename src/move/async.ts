@@ -6,8 +6,7 @@ import path from 'node:path';
 
 import { copy } from '../copy/async.js';
 import { mkdirs } from '../ensure-dir/async.js';
-import { rename } from '../fs/async.js';
-import { isExisting } from '../is-existing/async.js';
+import { lstat, rename } from '../fs/async.js';
 import { remove } from '../remove/async.js';
 import { FsError } from '../types/fs-error.js';
 import { checkParentPathsAsync } from '../utils/check-parent-paths-async.js';
@@ -48,7 +47,14 @@ export async function move(source: string, destination: string, options: MoveOpt
 			}
 		}
 		else {
-			if(await isExisting(destination)) {
+			const stats = await lstat(destination);
+
+			if(stats.fails) {
+				if(stats.error.code !== 'ENOENT') {
+					return stats;
+				}
+			}
+			else {
 				return err(new FsError('destination already exists.'));
 			}
 		}

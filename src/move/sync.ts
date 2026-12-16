@@ -6,8 +6,7 @@ import path from 'node:path';
 
 import { copy } from '../copy/sync.js';
 import { mkdirs } from '../ensure-dir/sync.js';
-import { rename } from '../fs/sync.js';
-import { isExisting } from '../is-existing/sync.js';
+import { lstat, rename } from '../fs/sync.js';
 import { remove } from '../remove/sync.js';
 import { FsError } from '../types/fs-error.js';
 import { checkParentPathsSync } from '../utils/check-parent-paths-sync.js';
@@ -48,7 +47,14 @@ export function move(source: string, destination: string, options: MoveOptions =
 			}
 		}
 		else {
-			if(isExisting(destination)) {
+			const stats = lstat(destination);
+
+			if(stats.fails) {
+				if(stats.error.code !== 'ENOENT') {
+					return stats;
+				}
+			}
+			else {
 				return err(new FsError('destination already exists.'));
 			}
 		}
