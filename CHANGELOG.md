@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 - **copy**/**move**: prevent recursion when a destination ancestor symlinks to the source
 - **createSymlink**: resolve relative source when symlink exists
 - **createSymlink**: return `EEXIST` when symlink is broken
+- **createSymlink**: preserve existing broken symlink
 - **emptyDir**: only create the directory after `ENOENT`
 - **move**: compare source and destination paths after Unicode normalization
 - **move**: preserve destination if dangling symlinks

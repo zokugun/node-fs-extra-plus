@@ -1,10 +1,12 @@
+import type { Result } from '@zokugun/xtry';
 import type fs from 'node:fs';
+import type { FsResult } from '../types/fs-result.js';
+
+import { ok, OK } from '@zokugun/xtry';
 import path from 'node:path';
-import { err, ok, OK, type Result } from '@zokugun/xtry';
+
 import { mkdirs } from '../ensure-dir/sync.js';
 import { stat, lstat, exists, symlink } from '../fs/sync.js';
-import { FsError } from '../types/fs-error.js';
-import { type FsResult } from '../types/fs-result.js';
 import { areIdentical } from '../utils/are-identical.js';
 
 export function createSymlink(source: string, target: string, type?: fs.symlink.Type | null): Result<void, NodeJS.ErrnoException | Error> {
@@ -57,20 +59,18 @@ export function createSymlink(source: string, target: string, type?: fs.symlink.
 
 export function symlinkPaths(source: string, target: string): FsResult<{ toCwd: string; toDst: string }> {
 	if(path.isAbsolute(source)) {
-		const result = exists(source);
+		const result = lstat(source);
+
 		if(result.fails) {
+			result.error.message = result.error.message.replace('lstat', 'ensureSymlink');
+
 			return result;
 		}
 
-		if(result.value) {
-			return ok({
-				toCwd: source,
-				toDst: source,
-			});
-		}
-		else {
-			return err(new FsError('absolute source does not exist'));
-		}
+		return ok({
+			toCwd: source,
+			toDst: source,
+		});
 	}
 
 	const dir = path.dirname(target);
@@ -88,20 +88,18 @@ export function symlinkPaths(source: string, target: string): FsResult<{ toCwd: 
 		});
 	}
 
-	const result = exists(source);
+	const result = lstat(source);
+
 	if(result.fails) {
+		result.error.message = result.error.message.replace('lstat', 'ensureSymlink');
+
 		return result;
 	}
 
-	if(result.value) {
-		return ok({
-			toCwd: source,
-			toDst: path.relative(dir, source),
-		});
-	}
-	else {
-		return err(new FsError('relative source does not exist'));
-	}
+	return ok({
+		toCwd: source,
+		toDst: path.relative(dir, source),
+	});
 }
 
 function symlinkType(file: string, type: fs.symlink.Type | null | undefined): fs.symlink.Type {

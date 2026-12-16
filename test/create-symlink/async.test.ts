@@ -286,3 +286,42 @@ describe('ensureSymlink() when statting the existing dest fails for a non-ENOENT
 		}
     });
 });
+
+describe('ensureSymlink() when src is a broken symlink', () => {
+	it('should create the symlink like ensureSymlink() does', async () => {
+		const brokenpath = path.join(TEST_DIR, 'broken-src')
+		fs.symlinkSync(path.join(TEST_DIR, 'missing-target'), brokenpath);
+
+		const result = await fse.ensureSymlinkAsync(brokenpath, path.join(TEST_DIR, 'link'));
+
+		expect(result.fails).toBe(false);
+		expect(fs.readlinkSync(path.join(TEST_DIR, 'link'))).to.equals(brokenpath);
+	});
+
+	it('should create the symlink like ensureSymlink() does with a relative src', async () => {
+		// `broken-rel-src` does not exist relative to `dir-foo`, so it is resolved from the cwd
+		fs.symlinkSync('missing-target', 'broken-rel-src');
+
+		const result = await fse.ensureSymlinkAsync('broken-rel-src', 'dir-foo/link-rel');
+
+		expect(result.fails).toBe(false);
+		expect(fs.readlinkSync('dir-foo/link-rel')).to.equals(path.join('..', 'broken-rel-src'));
+	});
+});
+
+describe('ensureSymlinkSync() when src does not exist', () => {
+	it('should throw ENOENT like ensureSymlink() does', async () => {
+		const srcpath = path.join(TEST_DIR, 'missing-src');
+		const relpath = 'missing-rel-src';
+
+		const result1 = await fse.ensureSymlinkAsync(srcpath, path.join(TEST_DIR, 'link-abs'))
+
+		expect(result1.fails).toBe(true);
+		expect(result1.error).toMatchObject({ code: 'ENOENT' });
+
+		const result2 = await fse.ensureSymlinkAsync(relpath, path.join(TEST_DIR, 'link-rel'))
+
+		expect(result2.fails).toBe(true);
+		expect(result2.error).toMatchObject({ code: 'ENOENT' });
+	});
+});
