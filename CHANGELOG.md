@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 ### Changed
 
 - the async `walk` function supports async `filter` option
+- when `ino` is 0, the stats' metadata are used to detect identical files
 
 ### Fixed
 
