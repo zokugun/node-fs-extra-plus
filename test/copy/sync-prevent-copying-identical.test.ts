@@ -35,7 +35,7 @@ describe('dest with parent symlink', () => {
 			const destinationParent = path.join(TEST_DIR, 'b');
 
 			fse.ensureFileSync(source);
-			fse.ensureSymlinkSync(sourceParent, destinationParent, 'dir');
+			fse.ensureSymlinkSync(sourceParent, destinationParent, { type: 'dir' });
 
 			const result = fse.copySync(source, destination);
 			expect(result.fails).to.be.true;
@@ -50,7 +50,7 @@ describe('dest with parent symlink', () => {
 			const destinationParent = path.join(TEST_DIR, 'b');
 
 			fse.ensureDirSync(source);
-			fse.ensureSymlinkSync(sourceParent, destinationParent, 'dir');
+			fse.ensureSymlinkSync(sourceParent, destinationParent, { type: 'dir' });
 
 			const result = fse.copySync(source, destination);
 			expect(result.fails).to.be.true;
@@ -67,7 +67,7 @@ describe('dest with parent symlink', () => {
 			const destinationParent = path.join(TEST_DIR, 'b');
 
 			fse.ensureFileSync(source);
-			fse.ensureSymlinkSync(sourceParent, destinationParent, 'dir');
+			fse.ensureSymlinkSync(sourceParent, destinationParent, { type: 'dir' });
 
 			const result = fse.copySync(source, destination);
 			expect(result.fails).to.be.true;
@@ -82,7 +82,7 @@ describe('dest with parent symlink', () => {
 			const destinationParent = path.join(TEST_DIR, 'b');
 
 			fse.ensureDirSync(source);
-			fse.ensureSymlinkSync(sourceParent, destinationParent, 'dir');
+			fse.ensureSymlinkSync(sourceParent, destinationParent, { type: 'dir' });
 
 			const result = fse.copySync(source, destination);
 			expect(result.fails).to.be.true;

@@ -237,11 +237,11 @@ describe('ensureSymlink() with relative path called twice', () => {
       fs.writeFileSync(path.join(targetDir, 'file.txt'), 'content');
 	  expect(fse.isExistingSync(linkPath)).toBe(false);
 
-      const result1 = await fse.ensureSymlinkAsync(relativeTarget, linkPath, 'dir');
+      const result1 = await fse.ensureSymlinkAsync(relativeTarget, linkPath, { type: 'dir' });
 	  expect(result1.fails).toBe(false);
       expect(fs.lstatSync(linkPath).isSymbolicLink()).toBe(true);
 
-      const result2 = await fse.ensureSymlinkAsync(relativeTarget, linkPath, 'dir');
+      const result2 = await fse.ensureSymlinkAsync(relativeTarget, linkPath, { type: 'dir' });
 	  expect(result2.fails).toBe(false);
 	  expect(fs.lstatSync(linkPath).isSymbolicLink()).toBe(true);
 

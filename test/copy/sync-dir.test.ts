@@ -1,10 +1,12 @@
+import type { CopyFilterSync } from '../../src/index.js';
+
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import fse from '../../src/index.js';
-import { SyncCopyFilter } from '../../src/types/copy.js';
 
 const SIZE = (16 * 64 * 1024) + 7;
 const TEST_DIR = path.join(os.tmpdir(), 'test-fs-extra', 'copy-sync-dir');
@@ -109,7 +111,7 @@ describe('> when filter is used', () => {
 
 		const destinationDir = path.join(TEST_DIR, 'dest');
 		const destinationFile = path.join(destinationDir, 'destfile.css');
-		const filter: SyncCopyFilter = (s) => path.extname(s.path) !== '.css' && !s.stats.isDirectory();
+		const filter: CopyFilterSync = (s) => path.extname(s.path) !== '.css' && !s.stats.isDirectory();
 
 		fse.copySync(sourceFile, destinationFile, { filter });
 
@@ -119,7 +121,7 @@ describe('> when filter is used', () => {
 	it('should apply filter recursively', () => {
 		const files = 2;
 		// Don't match anything that ends with a digit higher than 0:
-		const filter: SyncCopyFilter = (s) => /(0|\D)$/i.test(s.path);
+		const filter: CopyFilterSync = (s) => /(0|\D)$/i.test(s.path);
 
 		fse.mkdirSync(source);
 
@@ -162,7 +164,7 @@ describe('> when filter is used', () => {
 
 	it('should apply the filter to directory names', () => {
 		const ignore = 'ignore';
-		const filter: SyncCopyFilter = (s) => s.path.includes(ignore);
+		const filter: CopyFilterSync = (s) => s.path.includes(ignore);
 
 		fse.mkdirSync(source);
 
@@ -180,7 +182,7 @@ describe('> when filter is used', () => {
 	it('should apply filter when it is applied only to dest', async () => {
 		const timeCond = Date.now();
 
-		const filter: SyncCopyFilter = (_s, d) => (d.stats?.mtime.getTime() ?? 0) < timeCond;
+		const filter: CopyFilterSync = (_s, d) => (d.stats?.mtime.getTime() ?? 0) < timeCond;
 
 		const destination = path.join(TEST_DIR, 'dest');
 
@@ -197,7 +199,7 @@ describe('> when filter is used', () => {
 
 	it('should apply filter when it is applied to both src and dest', async () => {
 		const timeCond = Date.now();
-		const filter: SyncCopyFilter = (s, d) => s.path.split('.').pop() !== 'css' && fs.statSync(path.dirname(d.path)).mtime.getTime() > timeCond;
+		const filter: CopyFilterSync = (s, d) => s.path.split('.').pop() !== 'css' && fs.statSync(path.dirname(d.path)).mtime.getTime() > timeCond;
 
 		const destination = path.join(TEST_DIR, 'dest');
 

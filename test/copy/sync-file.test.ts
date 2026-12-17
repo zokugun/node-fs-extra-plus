@@ -1,4 +1,4 @@
-import type { SyncCopyFilter } from '../../src/types/copy.js';
+import type { CopyFilterSync } from '../../src/index.js';
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -93,7 +93,7 @@ it('should only copy files allowed by filter fn', () => {
 	const destinationFile2 = path.join(TEST_DIR, 'dest2.css');
 	const destinationFile3 = path.join(TEST_DIR, 'dest3.jade');
 
-	const filter: SyncCopyFilter = (s) => s.path.split('.').pop() !== 'css';
+	const filter: CopyFilterSync = (s) => s.path.split('.').pop() !== 'css';
 
 	fse.copySync(sourceFile1, destinationFile1, { filter });
 	fse.copySync(sourceFile2, destinationFile2, { filter });

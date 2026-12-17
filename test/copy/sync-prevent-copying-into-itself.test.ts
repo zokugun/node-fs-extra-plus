@@ -380,8 +380,8 @@ describe('> when source is a symlink', () => {
 			const destination = path.join(TEST_DIR, 'dest');
 
 			fse.ensureDirSync(sourceInDestination);
-			fse.ensureSymlinkSync(sourceInDestination, sourceLink, 'dir');
-			fse.ensureSymlinkSync(destination, destinationLink, 'dir');
+			fse.ensureSymlinkSync(sourceInDestination, sourceLink, { type: 'dir' });
+			fse.ensureSymlinkSync(destination, destinationLink, { type: 'dir' });
 
 			const result = fse.copySync(sourceLink, destinationLink);
 			expect(result.fails).to.be.true;
