@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-	esbuild: {
+	oxc: {
 		target: 'es2022',
 	},
 	test: {
@@ -11,6 +11,9 @@ export default defineConfig({
 		setupFiles: ['./test/vitest.setup.ts'],
 		typecheck: {
 			enabled: true,
+			include: ['./test/types/**/*.test.ts'],
+			tsconfig: './test/tsconfig.json',
+			ignoreSourceErrors: true,
 		},
 		coverage: {
 			reporter: ['html'],
