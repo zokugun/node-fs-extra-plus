@@ -1,3 +1,5 @@
+import '../types/fs.js';
+
 import fs from 'node:fs';
 import { type SyncFunction, xtryify, xtryifyIterable } from '@zokugun/xtry/sync';
 
