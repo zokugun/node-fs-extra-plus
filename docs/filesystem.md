@@ -707,11 +707,12 @@ Alias of [`createLink`](#createLink); accepts the same parameters.
 
 Create a symbolic link; `ensureSymlink` leaves an existing destination in place.
 
-| Parameter | Type                                    | Default     | Description             |
-| --------- | --------------------------------------- | ----------- | ----------------------- |
-| `source`  | `string`                                | required    | Link target.            |
-| `target`  | `string`                                | required    | New symbolic-link path. |
-| `type`    | `'dir' \| 'file' \| 'junction' \| null` | `undefined` | Node.js link type hint. |
+| Parameter           | Type                            | Default     | Description                 |
+| ------------------- | ------------------------------- | ----------- | --------------------------- |
+| `source`            | `string`                        | required    | Link target.                |
+| `target`            | `string`                        | required    | New symbolic-link path.     |
+| `options.overwrite` | `boolean`                       | `false`     | Replace an existing target. |
+| `options.type`      | `'dir' \| 'file' \| 'junction'` | `undefined` | Node.js link type hint.     |
 
 ### <a id="ensureSymlink"></a>ensureSymlink
 

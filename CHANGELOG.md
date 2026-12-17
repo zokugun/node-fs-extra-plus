@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 - rename `dereference` option as `preserveSymlinks` in `copy` and `move` functions
 - the `filter` option in `copy` function use `{ path: string; stats: BigIntStats }` instead of `string`
 - the `filter` option in `walk` function use `BigIntStats` instead of `Stats`
+- move the `type` parameter of the `createSymlink` function into a new `options` parameter
 
 ### Removed
 
@@ -37,6 +38,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 
 - add `glob` option in `copy` function
 - add `preserveSymlinks` option to the functions `isExisting` and `pathExists`
+- add `overwrite` option in `createSymlink` function
 
 [v0.8.1] | 2026-11-18
 ---------------------

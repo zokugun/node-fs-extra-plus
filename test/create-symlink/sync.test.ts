@@ -227,7 +227,7 @@ function dirError(args: [string, string]) { // {{{
 } // }}}
 
 describe('ensureSymlink() with relative path called twice', () => {
-    it('should succeed when calling ensureSymlink twice with a relative path', () => {
+    it('should succeed when calling ensureSymlink twice with a relative path', () => { // {{{
       const targetDir = path.join(TEST_DIR, 'target-twice');
       const linkDir = path.join(TEST_DIR, 'link-twice');
       const linkPath = path.join(linkDir, 'link');
@@ -237,21 +237,21 @@ describe('ensureSymlink() with relative path called twice', () => {
       fs.writeFileSync(path.join(targetDir, 'file.txt'), 'content');
 	  expect(fse.isExistingSync(linkPath)).toBe(false);
 
-      const result1 = fse.ensureSymlinkSync(relativeTarget, linkPath, 'dir');
+      const result1 = fse.ensureSymlinkSync(relativeTarget, linkPath, { type: 'dir'});
 	  expect(result1.fails).toBe(false);
       expect(fs.lstatSync(linkPath).isSymbolicLink()).toBe(true);
 
-      const result2 = fse.ensureSymlinkSync(relativeTarget, linkPath, 'dir');
+      const result2 = fse.ensureSymlinkSync(relativeTarget, linkPath, { type: 'dir'});
 	  expect(result2.fails).toBe(false);
 	  expect(fs.lstatSync(linkPath).isSymbolicLink()).toBe(true);
 
       const content = fs.readFileSync(path.join(linkPath, 'file.txt'), 'utf8');
 	  expect(content).to.equal('content');
-    });
+    }); // }}}
 });
 
 describe('ensureSymlink() when dest is an existing broken symlink', () => {
-	it('should fail with EEXIST (not ENOENT) when dest is a broken symlink', () => {
+	it('should fail with EEXIST (not ENOENT) when dest is a broken symlink', () => { // {{{
 		const srcpath = path.join(TEST_DIR, 'src-eexist.txt');
 		const dstpath = path.join(TEST_DIR, 'broken-link-eexist');
 		fs.writeFileSync(srcpath, 'src\n')
@@ -261,11 +261,11 @@ describe('ensureSymlink() when dest is an existing broken symlink', () => {
 		const result = fse.ensureSymlinkSync(srcpath, dstpath);
 		expect(result.fails).toBe(true);
 		expect(result.error).toMatchObject({ code: 'EEXIST' });
-	});
+	}); // }}}
 });
 
 describe('ensureSymlink() when statting the existing dest fails for a non-ENOENT reason', () => {
-    it('should rethrow the error instead of swallowing it', () => {
+    it('should rethrow the error instead of swallowing it', () => { // {{{
 		const srcpath = path.join(TEST_DIR, 'src-eacces.txt');
 		const dstpath = path.join(TEST_DIR, 'dst', 'symlink-eacces');
 		fs.writeFileSync(srcpath, 'src\n');
@@ -284,11 +284,11 @@ describe('ensureSymlink() when statting the existing dest fails for a non-ENOENT
 		finally {
 			fs.chmodSync(path.join(TEST_DIR, 'dst'), 0o700)
 		}
-    });
+    }); // }}}
 });
 
 describe('ensureSymlink() when src is a broken symlink', () => {
-	it('should create the symlink like ensureSymlink() does', () => {
+	it('should create the symlink like ensureSymlink() does', () => { // {{{
 		const brokenpath = path.join(TEST_DIR, 'broken-src')
 		fs.symlinkSync(path.join(TEST_DIR, 'missing-target'), brokenpath);
 
@@ -296,9 +296,10 @@ describe('ensureSymlink() when src is a broken symlink', () => {
 
 		expect(result.fails).toBe(false);
 		expect(fs.readlinkSync(path.join(TEST_DIR, 'link'))).to.equals(brokenpath);
-	});
+		expect(fs.readlinkSync(brokenpath)).to.equals(path.join(TEST_DIR, 'missing-target'));
+	}); // }}}
 
-	it('should create the symlink like ensureSymlink() does with a relative src', () => {
+	it('should create the symlink like ensureSymlink() does with a relative src', () => { // {{{
 		// `broken-rel-src` does not exist relative to `dir-foo`, so it is resolved from the cwd
 		fs.symlinkSync('missing-target', 'broken-rel-src');
 
@@ -306,11 +307,11 @@ describe('ensureSymlink() when src is a broken symlink', () => {
 
 		expect(result.fails).toBe(false);
 		expect(fs.readlinkSync('dir-foo/link-rel')).to.equals(path.join('..', 'broken-rel-src'));
-	});
+	}); // }}}
 });
 
-describe('ensureSymlinkSync() when src does not exist', () => {
-	it('should throw ENOENT like ensureSymlink() does', () => {
+describe('ensureSymlink() when src does not exist', () => {
+	it('should throw ENOENT like ensureSymlink() does', () => { // {{{
 		const srcpath = path.join(TEST_DIR, 'missing-src');
 		const relpath = 'missing-rel-src';
 
@@ -323,5 +324,71 @@ describe('ensureSymlinkSync() when src does not exist', () => {
 
 		expect(result2.fails).toBe(true);
 		expect(result2.error).toMatchObject({ code: 'ENOENT' });
-	});
+	}); // }}}
+});
+
+describe('ensureSymlink() when overwrite=true', () => {
+	it('should update the symlink, both exists', () => { // {{{
+		const oldSource = path.join(TEST_DIR, 'src-old.txt');
+		const newSource = path.join(TEST_DIR, 'src-new.txt');
+		const link = path.join(TEST_DIR, 'link');
+
+		fs.symlinkSync(oldSource, link);
+		fs.writeFileSync(oldSource, 'old\n');
+		fs.writeFileSync(newSource, 'new\n');
+
+		expect(fs.readlinkSync(link)).to.equals(oldSource);
+
+		const result = fse.ensureSymlinkSync(newSource, link, { overwrite: true });
+
+		expect(result.fails).toBe(false);
+		expect(fs.readlinkSync(link)).to.equals(newSource);
+	}); // }}}
+
+	it('should update the symlink, old broken', () => { // {{{
+		const oldSource = path.join(TEST_DIR, 'src-old.txt');
+		const newSource = path.join(TEST_DIR, 'src-new.txt');
+		const link = path.join(TEST_DIR, 'link');
+
+		fs.symlinkSync(oldSource, link);
+		fs.writeFileSync(newSource, 'new\n');
+
+		expect(fs.readlinkSync(link)).to.equals(oldSource);
+
+		const result = fse.ensureSymlinkSync(newSource, link, { overwrite: true });
+
+		expect(result.fails).toBe(false);
+		expect(fs.readlinkSync(link)).to.equals(newSource);
+	}); // }}}
+
+	it('should update the symlink, new broken', () => { // {{{
+		const oldSource = path.join(TEST_DIR, 'src-old.txt');
+		const newSource = path.join(TEST_DIR, 'src-new.txt');
+		const link = path.join(TEST_DIR, 'link');
+
+		fs.symlinkSync(oldSource, link);
+		fs.writeFileSync(oldSource, 'old\n');
+
+		expect(fs.readlinkSync(link)).to.equals(oldSource);
+
+		const result = fse.ensureSymlinkSync(newSource, link, { overwrite: true });
+
+		expect(result.fails).toBe(true);
+		expect(fs.readlinkSync(link)).to.equals(oldSource);
+	}); // }}}
+
+	it('should update the symlink, both broken', () => { // {{{
+		const oldSource = path.join(TEST_DIR, 'src-old.txt');
+		const newSource = path.join(TEST_DIR, 'src-new.txt');
+		const link = path.join(TEST_DIR, 'link');
+
+		fs.symlinkSync(oldSource, link);
+
+		expect(fs.readlinkSync(link)).to.equals(oldSource);
+
+		const result = fse.ensureSymlinkSync(newSource, link, { overwrite: true });
+
+		expect(result.fails).toBe(true);
+		expect(fs.readlinkSync(link)).to.equals(oldSource);
+	}); // }}}
 });

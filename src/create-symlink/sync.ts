@@ -1,21 +1,23 @@
 import type { Result } from '@zokugun/xtry';
 import type fs from 'node:fs';
+import type { CreateSymlinkOptions } from '../types/create-symlink.js';
 import type { FsResult } from '../types/fs-result.js';
 
 import { ok, OK } from '@zokugun/xtry';
 import path from 'node:path';
 
 import { mkdirs } from '../ensure-dir/sync.js';
-import { stat, lstat, exists, symlink } from '../fs/sync.js';
+import { stat, lstat, exists, unlink, symlink } from '../fs/sync.js';
 import { areIdentical } from '../utils/are-identical.js';
 
-export function createSymlink(source: string, target: string, type?: fs.symlink.Type | null): Result<void, NodeJS.ErrnoException | Error> {
+export function createSymlink(source: string, target: string, options?: CreateSymlinkOptions): Result<void, NodeJS.ErrnoException | Error> {
 	const relative = symlinkPaths(source, target);
 	if(relative.fails) {
 		return relative;
 	}
 
 	const stats = lstat(target);
+
 	if(!stats.fails && stats.value.isSymbolicLink()) {
 		const sourceStats = stat(relative.value.toCwd);
 
@@ -23,29 +25,44 @@ export function createSymlink(source: string, target: string, type?: fs.symlink.
 			return sourceStats;
 		}
 
+		const overwrite = options?.overwrite ?? false;
 		const targetStats = stat(target);
 
 		if(targetStats.fails) {
 			if(targetStats.error.code !== 'ENOENT') {
 				return targetStats;
 			}
+			else if(overwrite) {
+				const result = unlink(target);
+
+				if(result.fails) {
+					return result;
+				}
+			}
 		}
 		else if(areIdentical(sourceStats.value, targetStats.value)) {
 			return OK;
 		}
+		else if(overwrite) {
+			const result = unlink(target);
+
+			if(result.fails) {
+				return result;
+			}
+		}
 	}
 
 	source = relative.value.toDst;
-	type = symlinkType(relative.value.toCwd, type);
 
+	const type = symlinkType(relative.value.toCwd, options?.type);
 	const dir = path.dirname(target);
 
-	const xstResult = exists(dir);
-	if(xstResult.fails) {
-		return xstResult;
+	const existsResult = exists(dir);
+	if(existsResult.fails) {
+		return existsResult;
 	}
 
-	if(xstResult.value) {
+	if(existsResult.value) {
 		return symlink(source, target, type);
 	}
 

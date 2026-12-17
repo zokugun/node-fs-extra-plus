@@ -1,15 +1,16 @@
 import type { Result } from '@zokugun/xtry';
 import type fs from 'node:fs';
+import type { CreateSymlinkOptions } from '../types/create-symlink.js';
 import type { FsResult } from '../types/fs-result.js';
 
 import { ok, OK } from '@zokugun/xtry';
 import path from 'node:path';
 
 import { mkdirs } from '../ensure-dir/async.js';
-import { stat, lstat, exists, symlink } from '../fs/async.js';
+import { stat, lstat, exists, symlink, unlink } from '../fs/async.js';
 import { areIdentical } from '../utils/are-identical.js';
 
-export async function createSymlink(source: string, target: string, type?: fs.symlink.Type | null): Promise<Result<void, NodeJS.ErrnoException | Error>> {
+export async function createSymlink(source: string, target: string, options?: CreateSymlinkOptions): Promise<Result<void, NodeJS.ErrnoException | Error>> {
 	const relative = await symlinkPaths(source, target);
 	if(relative.fails) {
 		return relative;
@@ -23,21 +24,36 @@ export async function createSymlink(source: string, target: string, type?: fs.sy
 			return sourceStats;
 		}
 
+		const overwrite = options?.overwrite ?? false;
 		const targetStats = await stat(target);
 
 		if(targetStats.fails) {
 			if(targetStats.error.code !== 'ENOENT') {
 				return targetStats;
 			}
+			else if(overwrite) {
+				const result = await unlink(target);
+
+				if(result.fails) {
+					return result;
+				}
+			}
 		}
 		else if(areIdentical(sourceStats.value, targetStats.value)) {
 			return OK;
 		}
+		else if(overwrite) {
+			const result = await unlink(target);
+
+			if(result.fails) {
+				return result;
+			}
+		}
 	}
 
 	source = relative.value.toDst;
-	type = await symlinkType(relative.value.toCwd, type);
 
+	const type = await symlinkType(relative.value.toCwd, options?.type);
 	const dir = path.dirname(target);
 
 	const xstResult = await exists(dir);
