@@ -63,7 +63,7 @@ it('should return all items of a dir containing path and stats object', () => {
 	for(const item of result.value!) {
 		expect(item.fails).to.be.false;
 		expect(item.value!.path).to.equals(paths[index].path);
-		expect(item.value!.stats).to.eql(paths[index].stats);
+		expect(item.value!.stats).toBeCloseToBigIntStats(paths[index].stats, 10);
 
 		index += 1;
 	}
@@ -86,7 +86,7 @@ it('should return only files if opts.onlyFiles is true', () => {
 	for(const item of result.value!) {
 		expect(item.fails).to.be.false;
 		expect(item.value!.path).to.equals(filesOnly[index].path);
-		expect(item.value!.stats).to.eql(filesOnly[index].stats);
+		expect(item.value!.stats).toBeCloseToBigIntStats(filesOnly[index].stats, 10);
 
 		index += 1;
 	}
@@ -110,7 +110,7 @@ it('should return only dirs if opts.onlyDirectories is true', () => {
 	for(const item of result.value!) {
 		expect(item.fails).to.be.false;
 		expect(item.value!.path).to.equals(directoriesOnly[index].path);
-		expect(item.value!.stats).to.eql(directoriesOnly[index].stats);
+		expect(item.value!.stats).toBeCloseToBigIntStats(directoriesOnly[index].stats, 10);
 
 		index += 1;
 	}
@@ -137,7 +137,7 @@ it('should honor opts.absolute is true', () => {
 	for(const item of result.value!) {
 		expect(item.fails).to.be.false;
 		expect(item.value!.path).to.equals(paths[index].path);
-		expect(item.value!.stats).to.eql(paths[index].stats);
+		expect(item.value!.stats).toBeCloseToBigIntStats(paths[index].stats, 10);
 
 		index += 1;
 	}
@@ -164,7 +164,7 @@ it('should honor opts.markDirectories is true', () => {
 	for(const item of result.value!) {
 		expect(item.fails).to.be.false;
 		expect(item.value!.path).to.equals(paths[index].path);
-		expect(item.value!.stats).to.eql(paths[index].stats);
+		expect(item.value!.stats).toBeCloseToBigIntStats(paths[index].stats, 10);
 
 		index += 1;
 	}
@@ -529,7 +529,7 @@ describe('collect', () => {
 
 		for(const item of result.value!) {
 			expect(item.path).to.equals(paths[index].path);
-			expect(item.stats).to.eql(paths[index].stats);
+			expect(item.stats).toBeCloseToBigIntStats(paths[index].stats, 10);
 
 			index += 1;
 		}

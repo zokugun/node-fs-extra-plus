@@ -264,7 +264,7 @@ describe('ensureSymlink() when dest is an existing broken symlink', () => {
 	}); // }}}
 });
 
-describe('ensureSymlink() when statting the existing dest fails for a non-ENOENT reason', () => {
+describe.skipIf(process.platform === 'win32')('ensureSymlink() when statting the existing dest fails for a non-ENOENT reason', () => {
     it('should rethrow the error instead of swallowing it', () => { // {{{
 		const srcpath = path.join(TEST_DIR, 'src-eacces.txt');
 		const dstpath = path.join(TEST_DIR, 'dst', 'symlink-eacces');

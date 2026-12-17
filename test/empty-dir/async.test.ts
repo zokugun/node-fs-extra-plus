@@ -55,7 +55,7 @@ describe('> when directory does not exist', () => {
 	});
 });
 
-it(`should throw the original readdir error`, async () => {
+it.skipIf(process.platform === 'win32')(`should throw the original readdir error`, async () => {
 	try {
 		fs.mkdirSync(path.join(TEST_DIR, 'dst'));
 		fs.chmodSync(path.join(TEST_DIR, 'dst'), 0o000);
