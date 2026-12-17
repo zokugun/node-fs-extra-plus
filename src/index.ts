@@ -1,3 +1,5 @@
+/// <reference path="./types/fs.d.ts" />
+
 /* eslint-disable import/order,import/no-duplicates */
 import {
 	type PlatformPath,
