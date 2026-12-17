@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 ### Added
 
 - add `glob` option in `copy` function
+- add `preserveSymlinks` option to the functions `isExisting` and `pathExists`
 
 [v0.8.1] | 2026-11-18
 ---------------------

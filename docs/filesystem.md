@@ -782,9 +782,10 @@ Check whether a file has zero bytes or at least one byte.
 
 Check whether a path exists without treating a missing path as an exceptional result. `isExisting` returns a boolean directly; `pathExists` returns a successful result containing a boolean.
 
-| Parameter | Type       | Default  | Description                                                 |
-| --------- | ---------- | -------- | ----------------------------------------------------------- |
-| `path`    | `PathLike` | required | Path to test for accessibility. Returns a boolean directly. |
+| Parameter                  | Type       | Default  | Description                                                 |
+| -------------------------- | ---------- | -------- | ----------------------------------------------------------- |
+| `path`                     | `PathLike` | required | Path to test for accessibility. Returns a boolean directly. |
+| `options.preserveSymlinks` | `boolean`  | `false`  | Check the symbolic link itself rather than its target.      |
 
 ### <a id="isFile"></a>isFile
 
@@ -966,9 +967,10 @@ Write data to a uniquely named temporary file.
 
 Check whether a path exists without treating a missing path as an exceptional result. `isExisting` returns a boolean directly; `pathExists` returns a successful result containing a boolean.
 
-| Parameter | Type       | Default  | Description                                                                 |
-| --------- | ---------- | -------- | --------------------------------------------------------------------------- |
-| `path`    | `PathLike` | required | Path to test. Missing paths produce a successful result containing `false`. |
+| Parameter                  | Type       | Default  | Description                                                                 |
+| -------------------------- | ---------- | -------- | --------------------------------------------------------------------------- |
+| `path`                     | `PathLike` | required | Path to test. Missing paths produce a successful result containing `false`. |
+| `options.preserveSymlinks` | `boolean`  | `false`  | Check the symbolic link itself rather than its target.                      |
 
 ### <a id="readJson"></a>readJson
 
