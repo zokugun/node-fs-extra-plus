@@ -1,4 +1,7 @@
 rules:
+  adhoc-packages:
+    ignore:
+      - ci-test-types.yml:72
   superfluous-actions:
     ignore:
       # allows `softprops/action-gh-release` action

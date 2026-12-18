@@ -1,3 +1,5 @@
+import '../types/fs.d.ts';
+
 import fs from 'node:fs';
 import fsa from 'node:fs/promises';
 import { type AsyncFunction, xtryify, xtryifyIterable } from '@zokugun/xtry/async';
