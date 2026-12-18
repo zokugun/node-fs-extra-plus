@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog][keepachangelog], and this project adheres to [Semantic Versioning][semver].
 
+[Unreleased]
+------------
+
+### Fixed
+
+- update `fs` type imports to fix errors in the tests and package
+
 [v0.9.2] | 2026-12-18
 ---------------------
 
@@ -17,7 +24,7 @@ The format is based on [Keep a Changelog][keepachangelog], and this project adhe
 
 ### Changed
 
-- export the new Node.js 24 `fs` types for all supported Node.js versions.
+- export the new Node.js 24 `fs` types for all supported Node.js versions
 
 [v0.9.0] | 2026-12-17
 ---------------------
