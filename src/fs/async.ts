@@ -1,4 +1,4 @@
-import '../types/fs.d.ts';
+import '../types/fs.js';
 
 import fs from 'node:fs';
 import fsa from 'node:fs/promises';
