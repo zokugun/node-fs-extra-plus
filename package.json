@@ -93,8 +93,8 @@
 	},
 	"dependencies": {
 		"@zokugun/fs-path": "0.4.2",
-		"@zokugun/is-it-type": "0.8.1",
-		"@zokugun/xtry": "0.12.2"
+		"@zokugun/is-it-type": "0.9.1",
+		"@zokugun/xtry": "0.13.1"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "20.5.3",
@@ -117,8 +117,7 @@
 		"@zokugun/eslint-config-style": "0.3.1",
 		"@zokugun/eslint-config-test": "0.2.0",
 		"@zokugun/eslint-config-ts": "0.3.2",
-		"@zokugun/fs-extra-plus": "0.8.1",
-		"@zokugun/tsc-leda": "0.10.1",
+		"@zokugun/tsc-leda": "0.10.4",
 		"@zokugun/xlint-deps": "0.3.0",
 		"eslint": "10.16.0",
 		"fixpack": "4.0.0",

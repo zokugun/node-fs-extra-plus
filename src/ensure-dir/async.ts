@@ -1,11 +1,11 @@
 import { type MakeDirectoryOptions, type Mode, type PathLike } from 'node:fs';
-import { isNullable, isNumber, isPrimitive } from '@zokugun/is-it-type';
+import { isNullish, isNumber, isPrimitive } from '@zokugun/is-it-type';
 import { mkdir } from '../fs/async.js';
 
 export async function ensureDir(dir: PathLike, options?: Mode | MakeDirectoryOptions | null): ReturnType<typeof mkdir> {
 	let mode: number;
 
-	if(isNullable(options)) {
+	if(isNullish(options)) {
 		mode = 0o777;
 	}
 	else if(isPrimitive(options)) {

@@ -1,11 +1,12 @@
+import type { AsyncFunctionFilter } from '@zokugun/xtry/async';
 import '../types/fs.d.ts';
 
 import fs from 'node:fs';
 import fsa from 'node:fs/promises';
-import { type AsyncFunction, xtryify, xtryifyIterable } from '@zokugun/xtry/async';
+import { xtryify, xtryifyIterable } from '@zokugun/xtry/async';
 import { toPromise } from '../utils/to-promise.js';
 
-const xtryifyFs = <Fn extends (...args: any[]) => any>(fn: AsyncFunction<Fn>) => xtryify<NodeJS.ErrnoException, Fn>(fn);
+const xtryifyFs = <Fn extends (...args: any[]) => any>(fn: AsyncFunctionFilter<Fn>) => xtryify<NodeJS.ErrnoException, Fn>(fn);
 const xtryifyIterableFs = <Fn extends (...args: any[]) => AsyncIterable<unknown>>(fn: Fn) => xtryifyIterable<NodeJS.ErrnoException, Fn>(fn);
 
 const access = xtryifyFs(fsa.access);

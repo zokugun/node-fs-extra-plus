@@ -1,5 +1,5 @@
 import { promisify } from 'node:util';
-import { isNonNullable } from '@zokugun/is-it-type';
+import { isNonNullish } from '@zokugun/is-it-type';
 
 type Callback = (err: unknown, ...values: unknown[]) => void;
 
@@ -7,7 +7,7 @@ function toPromiseImpl(fn: (...args: any[]) => unknown) {
 	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 	const custom = (fn as any)[promisify.custom];
 
-	if(isNonNullable(custom)) {
+	if(isNonNullish(custom)) {
 		if(typeof custom !== 'function') {
 			throw new TypeError('The "util.promisify.custom" property must be a function');
 		}
@@ -19,7 +19,7 @@ function toPromiseImpl(fn: (...args: any[]) => unknown) {
 	const wrapped = async function (this: unknown, ...args: unknown[]) {
 		return new Promise((resolve, reject) => {
 			const callback: Callback = (err, ...values) => {
-				if(isNonNullable(err)) {
+				if(isNonNullish(err)) {
 					reject(err);
 
 					return;
